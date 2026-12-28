@@ -21,12 +21,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.resources.getString
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.feature.settings.radio.AdminRoute
 import org.meshtastic.feature.settings.radio.RadioConfigState
 import org.meshtastic.proto.User
 import kotlin.test.Test
-import org.meshtastic.core.resources.getString
 
 /** Every admin action says which node it will reach, so a remote reset is not mistaken for a local one. */
 @OptIn(ExperimentalTestApi::class)

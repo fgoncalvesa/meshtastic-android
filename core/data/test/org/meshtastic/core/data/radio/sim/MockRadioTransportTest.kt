@@ -35,6 +35,7 @@ import org.meshtastic.proto.Data
 import org.meshtastic.proto.HardwareModel
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
+import org.meshtastic.proto.Routing
 import org.meshtastic.proto.Telemetry
 import org.meshtastic.proto.ToRadio
 import org.meshtastic.sdk.InMemoryStorageProvider
@@ -45,7 +46,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.meshtastic.proto.Routing
 
 /**
  * Demo Mode's contract with the app.
@@ -402,7 +402,9 @@ class MockRadioTransportTest {
                         wb.to = to
                         wb.want_ack = true
                     }
-                transport.handleSendToRadio(ToRadio.Builder().also { wb -> wb.packet = packet.build() }.build().encode())
+                transport.handleSendToRadio(
+                    ToRadio.Builder().also { wb -> wb.packet = packet.build() }.build().encode(),
+                )
             }
             advanceTimeBy(ACK_WINDOW_MS)
             runCurrent()

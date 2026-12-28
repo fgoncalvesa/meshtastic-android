@@ -86,7 +86,10 @@ import org.meshtastic.core.resources.collapse_chart
 import org.meshtastic.core.resources.expand_chart
 import org.meshtastic.core.resources.info
 import org.meshtastic.core.resources.logs
+import org.meshtastic.core.resources.metrics_empty_hint
+import org.meshtastic.core.resources.metrics_empty_title
 import org.meshtastic.core.resources.save
+import org.meshtastic.core.ui.component.EmptyState
 import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.icon.BarChart
 import org.meshtastic.core.ui.icon.Info
@@ -94,9 +97,6 @@ import org.meshtastic.core.ui.icon.List
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Save
 import kotlin.math.roundToInt
-import org.meshtastic.core.resources.metrics_empty_hint
-import org.meshtastic.core.resources.metrics_empty_title
-import org.meshtastic.core.ui.component.EmptyState
 
 /** Minimum x-step (in seconds) to prevent the default GCD from producing a value of 1 with irregular timestamps. */
 private const val MIN_X_STEP_SECONDS = 60.0

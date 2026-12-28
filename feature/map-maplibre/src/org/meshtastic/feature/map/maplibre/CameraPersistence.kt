@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import org.maplibre.compose.camera.CameraPosition
@@ -33,6 +32,7 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.spatialk.geojson.Position
 import org.meshtastic.core.repository.MapCameraPosition
 import org.meshtastic.feature.map.SharedMapViewModel
+import kotlin.math.abs
 
 /**
  * Reads back the camera the user left the map on.
@@ -55,9 +55,14 @@ internal fun rememberRestoredCamera(viewModel: SharedMapViewModel = metroViewMod
         restored =
             RestoredCamera(
                 // Older versions stored the untouched default, which then stuck: treat it as nothing stored.
-                saved?.takeUnless { it.isUntouchedDefault() }?.let {
-                    CameraPosition(center = Position(longitude = it.longitude, latitude = it.latitude), zoom = it.zoom)
-                },
+                saved
+                    ?.takeUnless { it.isUntouchedDefault() }
+                    ?.let {
+                        CameraPosition(
+                            center = Position(longitude = it.longitude, latitude = it.latitude),
+                            zoom = it.zoom,
+                        )
+                    },
             )
     }
 

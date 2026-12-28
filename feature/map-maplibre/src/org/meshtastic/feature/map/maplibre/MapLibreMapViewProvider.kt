@@ -65,7 +65,7 @@ import org.meshtastic.feature.map.maplibre.component.BoxAuthoringBar
 import org.meshtastic.feature.map.maplibre.component.CustomTileSourcesMenuItem
 import org.meshtastic.feature.map.maplibre.component.MapCannotDraw
 import org.meshtastic.feature.map.maplibre.component.MapLayersButton
-import org.meshtastic.feature.map.maplibre.component.MapZoom
+import org.meshtastic.feature.map.maplibre.component.MeshMapZoom
 import org.meshtastic.feature.map.maplibre.component.OfflineMapTarget
 import org.meshtastic.feature.map.maplibre.component.WaypointDialogs
 import org.meshtastic.feature.map.maplibre.component.WaypointEditing
@@ -189,13 +189,7 @@ class MapLibreMapViewProvider(
                 onMapClick = waypoints.onMapTap,
             )
 
-            // A remote zooms with Select, and focus cannot reach these.
-            if (!LocalTvMode.current) {
-                MeshMapZoom(mapState, basemaps.current) {
-                    // Following would pull the camera straight back to the user.
-                    if (location.following) location.onToggleFollow()
-                }
-            }
+            ZoomSlot(mapState = mapState, basemap = basemaps.current, location = location)
 
             OfflineIndicator(viewModel)
 
@@ -292,6 +286,16 @@ private fun rememberMapScreenMapState(
         // Only when there was nothing stored: a remembered view is the user's own and is not yanked away.
         frameOnNodes = restored.position == null,
     )
+}
+
+@Composable
+private fun BoxScope.ZoomSlot(mapState: MapState, basemap: Basemap, location: LocationControls) {
+    // A remote zooms with Select, and focus cannot reach these.
+    if (LocalTvMode.current) return
+    MeshMapZoom(mapState, basemap) {
+        // Following would pull the camera straight back to the user.
+        if (location.following) location.onToggleFollow()
+    }
 }
 
 /** The "you're offline" pill, top-start so it never collides with the toolbar's top-center controls. */

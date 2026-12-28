@@ -519,8 +519,7 @@ class MeshDataHandlerImpl(
         if (dataPacket.dataType != PortNum.TEXT_MESSAGE_APP.value) return false
         // The word filter is for channel noise: a message written to us is never hidden.
         val isAddressedToUs =
-            dataPacket.destination !is NodeAddress.Broadcast ||
-                textMentionsNode(dataPacket.text, nodeManager.getMyId())
+            dataPacket.destination !is NodeAddress.Broadcast || textMentionsNode(dataPacket.text, nodeManager.getMyId())
         if (isAddressedToUs) return false
         val isFilteringDisabled = getContactSettings(contactKey).filteringDisabled
         return messageFilter.shouldFilter(dataPacket.text.orEmpty(), isFilteringDisabled)

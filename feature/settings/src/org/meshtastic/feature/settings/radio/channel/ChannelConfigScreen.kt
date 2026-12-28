@@ -322,7 +322,11 @@ private fun ChannelConfigScreen(
                             loraConfig = loraConfig,
                             onEditClick = { showEditChannelDialog = index },
                             onDeleteClick = {
-                                if (settingsListInput.size == 1) confirmRemoveOnlyChannel = true else removeChannel(index)
+                                if (settingsListInput.size == 1) {
+                                    confirmRemoveOnlyChannel = true
+                                } else {
+                                    removeChannel(index)
+                                }
                             },
                             sharesLocation = locationChannel == index,
                             onMoveUp =

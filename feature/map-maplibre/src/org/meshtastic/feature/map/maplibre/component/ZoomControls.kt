@@ -78,7 +78,9 @@ internal fun BoxScope.MapZoom(mapState: MapState, basemap: Basemap, onShowAllNod
     )
 }
 
-/** The zoom pair, plus a button that brings every node back into view. [onBeforeShowAll] runs before the camera moves. */
+/**
+ * The zoom pair, plus a button that brings every node back into view. [onBeforeShowAll] runs before the camera moves.
+ */
 @Composable
 internal fun BoxScope.MeshMapZoom(
     mapState: MapState,

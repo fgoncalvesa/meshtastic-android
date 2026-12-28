@@ -766,7 +766,11 @@ class MockRadioTransport(scope: CoroutineScope, val address: String) : VirtualRa
                 wb.portnum = PortNum.ROUTING_APP
                 // Set explicitly, as firmware does: a Routing with no field set reads as no answer at all.
                 wb.payload =
-                    Routing.Builder().also { rb -> rb.error_reason = Routing.Error.NONE }.build().encode().toByteString()
+                    Routing.Builder()
+                        .also { rb -> rb.error_reason = Routing.Error.NONE }
+                        .build()
+                        .encode()
+                        .toByteString()
                 wb.request_id = msgId
             }
             .build(),
