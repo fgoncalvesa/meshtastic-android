@@ -391,6 +391,11 @@ fun MessageItem(
         }
     }
 
+    val onBubbleLongClick = {
+        onLongClick()
+        if (!inSelectionMode) onQuickReactionsOpenChange(true)
+    }
+
     val haptics = LocalHapticFeedback.current
     val swipeThresholdPx = with(LocalDensity.current) { REPLY_SWIPE_THRESHOLD.toPx() }
     // Drag toward the reading direction, so the gesture reads the same way under RTL.
@@ -456,12 +461,7 @@ fun MessageItem(
                     onClickLabel = if (inSelectionMode) selectLabel else null,
                     onClick = { if (quickReactionsOpen) onQuickReactionsOpenChange(false) else onClick() },
                     onLongClickLabel = if (inSelectionMode) selectLabel else reactLabel,
-                    onLongClick = {
-                        onLongClick()
-                        if (!inSelectionMode) {
-                            onQuickReactionsOpenChange(true)
-                        }
-                    },
+                    onLongClick = onBubbleLongClick,
                     onDoubleClick = {
                         onDoubleClick()
                         if (!inSelectionMode) onQuickReactionsOpenChange(!quickReactionsOpen)
@@ -591,6 +591,8 @@ fun MessageItem(
                                     metadataStyle = metadataStyle,
                                     isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
                                     onStatusClick = onStatusClick,
+                                    onLongClick = onBubbleLongClick,
+                                    longClickLabel = if (inSelectionMode) selectLabel else reactLabel,
                                 )
                             }
                         }
@@ -665,6 +667,8 @@ private fun MessageStatusLabel(
     metadataStyle: TextStyle,
     isWarning: Boolean,
     onStatusClick: () -> Unit,
+    onLongClick: () -> Unit,
+    longClickLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -683,10 +687,13 @@ private fun MessageStatusLabel(
             .fillMaxWidth()
             .testTag(MESSAGE_STATUS_LABEL_TEST_TAG)
             .semantics { this[MessageStatusColorKey] = statusColor }
-            .clickable(
+            // The touch target reaches over the text of a short message, so a long press does what it does there.
+            .combinedClickable(
                 onClickLabel = stringResource(Res.string.action_show_message_status),
                 role = Role.Button,
                 onClick = onStatusClick,
+                onLongClickLabel = longClickLabel,
+                onLongClick = onLongClick,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),

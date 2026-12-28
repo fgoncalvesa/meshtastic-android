@@ -22,10 +22,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.common.util.nowMillis
@@ -315,6 +317,31 @@ class MessageItemTest {
 
         onNodeWithTag(MESSAGE_STATUS_LABEL_TEST_TAG, useUnmergedTree = true)
             .assert(SemanticsMatcher.expectValue(MessageStatusColorKey, OnBlueBubble.Warning))
+    }
+
+    @Test
+    fun longPressOnTheStatus_opensReactionsNotDetails() = runComposeUiTest {
+        val testNode = NodePreviewParameterProvider().mickeyMouse
+        var reactionsOpen = false
+        var statusClicks = 0
+
+        setContent {
+            AppTheme {
+                MessageItem(
+                    message = localMessage(node = testNode, status = MessageStatus.DELIVERED),
+                    node = testNode,
+                    selected = false,
+                    onQuickReactionsOpenChange = { reactionsOpen = it },
+                    onStatusClick = { statusClicks++ },
+                    ourNode = testNode,
+                )
+            }
+        }
+
+        onNodeWithTag(MESSAGE_STATUS_LABEL_TEST_TAG, useUnmergedTree = true).performTouchInput { longClick() }
+
+        assertEquals(true, reactionsOpen)
+        assertEquals(0, statusClicks)
     }
 
     @Test
