@@ -409,11 +409,10 @@ class RadioConfigViewModelRequestLifecycleTest : RadioConfigViewModelTestBase() 
             viewModel.radioConfigState.value.responseState,
             "a superseded read must not clear the active save",
         )
-        assertEquals(savedConfig.device, viewModel.radioConfigState.value.radioConfig.device)
-
         saveReply.complete(AdminResult.Success(Unit))
         runCurrent()
         assertTrue(viewModel.radioConfigState.value.responseState is ResponseState.Success)
+        assertEquals(savedConfig.device, viewModel.radioConfigState.value.radioConfig.device)
 
         advanceTimeBy(31_000)
         runCurrent()

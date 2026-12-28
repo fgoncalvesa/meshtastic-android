@@ -239,9 +239,10 @@ private fun PreserveFavoritesRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = stringResource(Res.string.preserve_favorites))
+        // The words wrap at large text sizes so the switch keeps its room.
+        Text(text = stringResource(Res.string.preserve_favorites), modifier = Modifier.weight(1f))
         Switch(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).minimumInteractiveComponentSize(),
+            modifier = Modifier.padding(start = 16.dp).minimumInteractiveComponentSize(),
             enabled = enabled,
             checked = preserveFavorites,
             onCheckedChange = null,

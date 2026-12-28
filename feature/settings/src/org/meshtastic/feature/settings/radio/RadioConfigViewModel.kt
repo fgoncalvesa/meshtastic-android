@@ -363,6 +363,21 @@ open class RadioConfigViewModel(
     // Main-dispatcher confined, like the rest of the request state.
     private val pending = mutableListOf<PendingRequest>()
 
+    /**
+     * What the saves in flight change on screen once the radio accepts them. Applied by [setResponseStateSuccess] and
+     * dropped by a failure, so a form whose save failed still counts as unsaved.
+     */
+    private var acceptedSave: (RadioConfigState) -> RadioConfigState = { it }
+
+    private fun applyOnceAccepted(change: (RadioConfigState) -> RadioConfigState) {
+        val earlier = acceptedSave
+        acceptedSave = { change(earlier(it)) }
+    }
+
+    private fun forgetUnacceptedSave() {
+        acceptedSave = { it }
+    }
+
     /** Requests whose deadline has not passed; a late read no longer holds the visible flow. */
     private val active: List<PendingRequest>
         get() = pending.filterNot { it.late }
@@ -559,7 +574,7 @@ open class RadioConfigViewModel(
 
     private fun setHamMode(destNum: Int, user: User) {
         safeLaunch(tag = "setHamMode") {
-            radioConfigState.update { it.copy(userConfig = user) }
+            applyOnceAccepted { it.copy(userConfig = user) }
             // While licensed the form's long name is the composed `CALLSIGN//Long name`; firmware rebuilds that same
             // composition from the two HamParameters fields, so send the halves rather than the whole.
             val (callSign, longName) = HamName.split(user.long_name)
@@ -583,7 +598,7 @@ open class RadioConfigViewModel(
     fun setOwner(user: User) {
         val destNum = destNum ?: destNode.value?.num ?: return
         safeLaunch(tag = "setOwner") {
-            radioConfigState.update { it.copy(userConfig = user) }
+            applyOnceAccepted { it.copy(userConfig = user) }
             launchWrite("setOwner") { adminController.setOwner(destNum, user) }
         }
     }
@@ -750,7 +765,7 @@ open class RadioConfigViewModel(
 
     private fun launchConfigSave(config: Config, send: suspend () -> Unit) {
         safeLaunch(tag = "setConfig") {
-            radioConfigState.update { state ->
+            applyOnceAccepted { state ->
                 state.copy(
                     radioConfig =
                     state.radioConfig
@@ -761,7 +776,7 @@ open class RadioConfigViewModel(
                             wb.power = config.power ?: state.radioConfig.power
                             wb.network = config.network ?: state.radioConfig.network
                             wb.display = config.display ?: state.radioConfig.display
-                            // LoRa is intentionally NOT applied optimistically: the firmware can clamp or
+                            // LoRa is intentionally NOT applied from what was sent: the firmware can clamp or
                             // region-swap
                             // (e.g. EU sibling) a LoRa write and applies it live, so the form must reflect the
                             // device's
@@ -780,7 +795,7 @@ open class RadioConfigViewModel(
     fun setModuleConfig(config: ModuleConfig) {
         val destNum = destNum ?: destNode.value?.num ?: return
         safeLaunch(tag = "setModuleConfig") {
-            radioConfigState.update { state -> state.copy(moduleConfig = state.moduleConfig.mergedWith(config)) }
+            applyOnceAccepted { state -> state.copy(moduleConfig = state.moduleConfig.mergedWith(config)) }
             expectRestartIfLocal(config.saveRebootBehavior())
             launchWrite("setModuleConfig") { adminController.setModuleConfig(destNum, config) }
         }
@@ -1004,6 +1019,7 @@ open class RadioConfigViewModel(
 
     private fun clearResponse() {
         clearRequests()
+        forgetUnacceptedSave()
         radioConfigState.update { it.copy(responseState = ResponseState.Empty) }
     }
 
@@ -1018,6 +1034,7 @@ open class RadioConfigViewModel(
         if (error == null) {
             setResponseStateSuccess()
         } else {
+            forgetUnacceptedSave()
             radioConfigState.update { state ->
                 if (state.responseState is ResponseState.Loading) {
                     state.copy(responseState = ResponseState.Error(UiText.Resource(error)))
@@ -1268,9 +1285,11 @@ open class RadioConfigViewModel(
     }
 
     protected fun setResponseStateSuccess() {
+        val applySave = acceptedSave
+        forgetUnacceptedSave()
         radioConfigState.update { state ->
             if (state.responseState is ResponseState.Loading) {
-                state.copy(responseState = ResponseState.Success(true))
+                applySave(state).copy(responseState = ResponseState.Success(true))
             } else {
                 state // Return the unchanged state for other response states
             }
@@ -1284,6 +1303,7 @@ open class RadioConfigViewModel(
     protected fun sendError(error: UiText) = setResponseStateError(error)
 
     private fun setResponseStateError(error: UiText) {
+        forgetUnacceptedSave()
         radioConfigState.update { it.copy(responseState = ResponseState.Error(error)) }
     }
 
