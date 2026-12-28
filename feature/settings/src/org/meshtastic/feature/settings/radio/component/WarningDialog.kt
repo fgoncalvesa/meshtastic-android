@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.cancel
-import org.meshtastic.core.resources.send
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Warning
@@ -30,6 +29,7 @@ import org.meshtastic.core.ui.icon.Warning
 fun WarningDialog(
     icon: ImageVector? = null,
     title: String,
+    confirmText: String,
     text: @Composable () -> Unit = {},
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -41,7 +41,7 @@ fun WarningDialog(
         icon = resolvedIcon,
         title = title,
         text = text,
-        confirmText = stringResource(Res.string.send),
+        confirmText = confirmText,
         onConfirm = {
             onDismiss()
             onConfirm()

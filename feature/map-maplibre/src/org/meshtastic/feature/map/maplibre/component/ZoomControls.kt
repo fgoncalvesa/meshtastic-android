@@ -19,16 +19,28 @@ package org.meshtastic.feature.map.maplibre.component
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.map.MapState
+import org.meshtastic.core.common.util.nowSeconds
+import org.meshtastic.feature.map.MapNodePolicy
+import org.meshtastic.feature.map.SharedMapViewModel
 import org.meshtastic.feature.map.component.MapZoomControls
+import org.meshtastic.feature.map.component.MeshMapFitPadding
 import org.meshtastic.feature.map.maplibre.ZOOM_STEP
+import org.meshtastic.feature.map.maplibre.frameBounds
+import org.meshtastic.feature.map.maplibre.nodesBoundingBox
 import org.meshtastic.feature.map.maplibre.style.Basemap
 import org.meshtastic.feature.map.maplibre.style.zoomRange
+import org.meshtastic.feature.map.maplibre.toDpPadding
 import org.meshtastic.feature.map.maplibre.zoomBy
 
 /** Inset from the trailing edge, matching the toolbar's own inset from the top. */
@@ -54,13 +66,47 @@ private const val ZOOM_BOTTOM_INSET = 56
  * [meshMapOrnaments] for why the main map carries the credit outright and the small maps behind the button.
  */
 @Composable
-internal fun BoxScope.MapZoom(mapState: MapState, basemap: Basemap) {
+internal fun BoxScope.MapZoom(mapState: MapState, basemap: Basemap, onShowAllNodes: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val zoomRange = basemap.zoomRange()
 
     MapZoomControls(
         onZoomIn = { scope.launch { mapState.zoomBy(ZOOM_STEP, zoomRange) } },
         onZoomOut = { scope.launch { mapState.zoomBy(-ZOOM_STEP, zoomRange) } },
+        onShowAllNodes = onShowAllNodes,
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = ZOOM_INSET.dp, bottom = ZOOM_BOTTOM_INSET.dp),
+    )
+}
+
+/**
+ * The zoom pair, plus a button that brings every node back into view. [onBeforeShowAll] runs before the camera moves.
+ */
+@Composable
+internal fun BoxScope.MeshMapZoom(
+    mapState: MapState,
+    basemap: Basemap,
+    viewModel: SharedMapViewModel = metroViewModel(),
+    onBeforeShowAll: () -> Unit,
+) {
+    val nodes by viewModel.nodesWithPosition.collectAsStateWithLifecycle()
+    val filterState by viewModel.mapFilterStateFlow.collectAsStateWithLifecycle()
+    val myNodeInfo by viewModel.myNodeInfo.collectAsStateWithLifecycle()
+    val bounds =
+        remember(nodes, filterState, myNodeInfo) {
+            nodesBoundingBox(MapNodePolicy.visibleNodes(nodes, filterState, nowSeconds, myNodeInfo?.myNodeNum))
+        }
+    val fitPadding = MeshMapFitPadding.toDpPadding(LocalLayoutDirection.current)
+    val scope = rememberCoroutineScope()
+
+    MapZoom(
+        mapState = mapState,
+        basemap = basemap,
+        onShowAllNodes =
+        bounds?.let { box ->
+            {
+                onBeforeShowAll()
+                scope.launch { mapState.frameBounds(box, padding = fitPadding) }
+            }
+        },
     )
 }

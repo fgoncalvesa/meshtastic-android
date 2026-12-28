@@ -170,6 +170,7 @@ bonding_failed_permissions
 bonding_failed_retry
 boot_reconnect_blocked_message
 boot_reconnect_blocked_title
+bottom_nav_map
 bottom_nav_settings
 busy_noise_floor
 cache_limit_eviction_warning
@@ -371,6 +372,8 @@ contrast_high
 contrast_medium
 contrast_standard
 conversations
+conversations_empty_hint
+conversations_empty_title
 copied_to_clipboard
 copy
 copyright_notice
@@ -399,6 +402,8 @@ debug_filter_add_custom
 debug_filter_clear
 debug_filter_preset_title
 debug_filters
+debug_log_connected
+debug_log_replay
 debug_log_settings
 debug_logcat_empty
 debug_logcat_refresh
@@ -720,6 +725,7 @@ external_notification
 external_notification_config
 external_power_short
 factory_reset
+factory_reset_warning
 fair
 fallback_node_name
 favorite
@@ -1052,6 +1058,7 @@ ip_address
 ip_port
 jump_to_latest_from
 jump_to_latest_from_and_more
+keep_editing
 ### KEY ###
 key_backup_choice
 key_backup_deleted
@@ -1351,6 +1358,7 @@ map_render_failed_vulkan_import
 map_reporting_consent_header
 map_reporting_consent_text
 map_select_download_region
+map_show_all_nodes
 map_start_download
 map_style_selection
 map_subDescription
@@ -1543,6 +1551,8 @@ message_status_unknown
 message_translated_label
 messages
 metric_channel_label
+metrics_empty_hint
+metrics_empty_title
 metrics_export_failed
 metrics_export_failed_detail
 micrograms_per_cubic_meter
@@ -1768,6 +1778,7 @@ node_sort_title
 node_sort_via_favorite
 node_sort_via_mqtt
 nodedb_reset
+nodedb_reset_warning
 ### NODES ###
 nodes
 nodes_at_this_location
@@ -2087,6 +2098,8 @@ remove_ignored
 remove_layer
 remove_node_text
 remove_nodes_text
+remove_only_channel_message
+remove_only_channel_title
 replace
 reply
 replying_to
@@ -2525,6 +2538,8 @@ unmonitored_or_infrastructure
 unmute
 unmute_selected
 unrecognized
+unsaved_changes_message
+unsaved_changes_title
 unset
 unsupported_device
 update_status

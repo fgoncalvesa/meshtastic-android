@@ -16,18 +16,12 @@
  */
 package org.meshtastic.feature.settings.radio.component
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -67,12 +61,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.connect_radio_to_change_settings
-import org.meshtastic.core.resources.discard_changes
 import org.meshtastic.core.resources.save_and_restart
 import org.meshtastic.core.resources.save_changes
 import org.meshtastic.core.ui.component.ListScrollbar
 import org.meshtastic.core.ui.component.MainAppBar
-import org.meshtastic.core.ui.component.PreferenceFooter
 import org.meshtastic.feature.settings.radio.RadioConfigState
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.feature.settings.radio.ResponseState
@@ -103,6 +95,19 @@ fun <T : Message<T, *>> RadioConfigScreenList(
     content: LazyListScope.() -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val hasUnsavedChanges = configState.isDirty || additionalDirtyCheck()
+    val discard = {
+        configState.reset()
+        onDiscard()
+    }
+    val onLeave =
+        confirmLeavingUnsaved(
+            // A save in flight still compares as unsaved until the radio's answer lands. The page can be edited while
+            // its own values are being read, though, and those edits count.
+            hasUnsavedChanges = hasUnsavedChanges && !responseState.coversPage(),
+            onDiscard = discard,
+            onBack = onBack,
+        )
 
     Box(modifier = modifier) {
         Scaffold(
@@ -110,16 +115,35 @@ fun <T : Message<T, *>> RadioConfigScreenList(
                 MainAppBar(
                     title = title,
                     canNavigateUp = true,
-                    onNavigateUp = onBack,
+                    onNavigateUp = onLeave,
                     ourNode = null,
                     showNodeChip = false,
                     actions = actions,
                     onClickChip = {},
                 )
             },
+            bottomBar = {
+                UnsavedChangesBar(
+                    visible = hasUnsavedChanges,
+                    enabled = enabled,
+                    saveEnabled = saveEnabled,
+                    saveText =
+                    if (rebootBehavior == RebootBehavior.ALWAYS) {
+                        stringResource(Res.string.save_and_restart)
+                    } else {
+                        stringResource(Res.string.save_changes)
+                    },
+                    onDiscard = {
+                        focusManager.clearFocus()
+                        discard()
+                    },
+                    onSave = {
+                        focusManager.clearFocus()
+                        if (saveEnabled) onSave(configState.value)
+                    },
+                )
+            },
         ) { innerPadding ->
-            val showFooterButtons = configState.isDirty || additionalDirtyCheck()
-
             val listState = rememberLazyListState()
             val fieldFocus = LocalSettingsFieldFocus.current
             val requestedField = fieldFocus?.pending?.collectAsState()?.value
@@ -197,40 +221,6 @@ fun <T : Message<T, *>> RadioConfigScreenList(
                             }
                         }
                         recording.content()
-
-                        item {
-                            AnimatedVisibility(
-                                modifier = Modifier.fillMaxWidth(),
-                                visible = showFooterButtons,
-                                enter =
-                                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                                exit =
-                                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                                    shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                            ) {
-                                PreferenceFooter(
-                                    enabled = enabled && showFooterButtons,
-                                    positiveEnabled = saveEnabled,
-                                    negativeText = stringResource(Res.string.discard_changes),
-                                    onNegativeClicked = {
-                                        focusManager.clearFocus()
-                                        configState.reset()
-                                        onDiscard()
-                                    },
-                                    positiveText =
-                                    if (rebootBehavior == RebootBehavior.ALWAYS) {
-                                        stringResource(Res.string.save_and_restart)
-                                    } else {
-                                        stringResource(Res.string.save_changes)
-                                    },
-                                    onPositiveClicked = {
-                                        focusManager.clearFocus()
-                                        if (saveEnabled) onSave(configState.value)
-                                    },
-                                )
-                            }
-                        }
                     }
                     ListScrollbar(listState)
                 }

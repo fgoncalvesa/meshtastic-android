@@ -349,6 +349,9 @@ open class RadioConfigViewModel(
          * Answered with a lost link inside a restart window after being issued with the link already down: never sent.
          */
         var unreachable = false
+
+        /** The link was lost after the request was issued over it: the sign that the node really restarted. */
+        var linkLost = false
     }
 
     /** Handle for the reads one [loadConfigRoute] call issued; pass it to [leaveConfigRoute] when that screen exits. */
@@ -362,6 +365,21 @@ open class RadioConfigViewModel(
 
     // Main-dispatcher confined, like the rest of the request state.
     private val pending = mutableListOf<PendingRequest>()
+
+    /**
+     * What the saves in flight change on screen once the radio accepts them. Applied by [setResponseStateSuccess] and
+     * dropped by a failure, so a form whose save failed still counts as unsaved.
+     */
+    private var acceptedSave: (RadioConfigState) -> RadioConfigState = { it }
+
+    private fun applyOnceAccepted(change: (RadioConfigState) -> RadioConfigState) {
+        val earlier = acceptedSave
+        acceptedSave = { change(earlier(it)) }
+    }
+
+    private fun forgetUnacceptedSave() {
+        acceptedSave = { it }
+    }
 
     /** Requests whose deadline has not passed; a late read no longer holds the visible flow. */
     private val active: List<PendingRequest>
@@ -501,7 +519,12 @@ open class RadioConfigViewModel(
         serviceRepository.connectionState
             .map { it == ConnectionState.Connected }
             .distinctUntilChanged()
-            .onEach { connected -> if (!connected) completeRestartingSaveIfPending() }
+            .onEach { connected ->
+                if (!connected) {
+                    pending.forEach { if (it.linkUpAtIssue) it.linkLost = true }
+                    completeRestartingSaveIfPending()
+                }
+            }
             .launchIn(viewModelScope)
 
         Logger.d { "RadioConfigViewModel created" }
@@ -559,7 +582,7 @@ open class RadioConfigViewModel(
 
     private fun setHamMode(destNum: Int, user: User) {
         safeLaunch(tag = "setHamMode") {
-            radioConfigState.update { it.copy(userConfig = user) }
+            applyOnceAccepted { it.copy(userConfig = user) }
             // While licensed the form's long name is the composed `CALLSIGN//Long name`; firmware rebuilds that same
             // composition from the two HamParameters fields, so send the halves rather than the whole.
             val (callSign, longName) = HamName.split(user.long_name)
@@ -583,7 +606,7 @@ open class RadioConfigViewModel(
     fun setOwner(user: User) {
         val destNum = destNum ?: destNode.value?.num ?: return
         safeLaunch(tag = "setOwner") {
-            radioConfigState.update { it.copy(userConfig = user) }
+            applyOnceAccepted { it.copy(userConfig = user) }
             launchWrite("setOwner") { adminController.setOwner(destNum, user) }
         }
     }
@@ -750,7 +773,7 @@ open class RadioConfigViewModel(
 
     private fun launchConfigSave(config: Config, send: suspend () -> Unit) {
         safeLaunch(tag = "setConfig") {
-            radioConfigState.update { state ->
+            applyOnceAccepted { state ->
                 state.copy(
                     radioConfig =
                     state.radioConfig
@@ -761,7 +784,7 @@ open class RadioConfigViewModel(
                             wb.power = config.power ?: state.radioConfig.power
                             wb.network = config.network ?: state.radioConfig.network
                             wb.display = config.display ?: state.radioConfig.display
-                            // LoRa is intentionally NOT applied optimistically: the firmware can clamp or
+                            // LoRa is intentionally NOT applied from what was sent: the firmware can clamp or
                             // region-swap
                             // (e.g. EU sibling) a LoRa write and applies it live, so the form must reflect the
                             // device's
@@ -780,7 +803,7 @@ open class RadioConfigViewModel(
     fun setModuleConfig(config: ModuleConfig) {
         val destNum = destNum ?: destNode.value?.num ?: return
         safeLaunch(tag = "setModuleConfig") {
-            radioConfigState.update { state -> state.copy(moduleConfig = state.moduleConfig.mergedWith(config)) }
+            applyOnceAccepted { state -> state.copy(moduleConfig = state.moduleConfig.mergedWith(config)) }
             expectRestartIfLocal(config.saveRebootBehavior())
             launchWrite("setModuleConfig") { adminController.setModuleConfig(destNum, config) }
         }
@@ -1004,6 +1027,7 @@ open class RadioConfigViewModel(
 
     private fun clearResponse() {
         clearRequests()
+        forgetUnacceptedSave()
         radioConfigState.update { it.copy(responseState = ResponseState.Empty) }
     }
 
@@ -1018,6 +1042,7 @@ open class RadioConfigViewModel(
         if (error == null) {
             setResponseStateSuccess()
         } else {
+            forgetUnacceptedSave()
             radioConfigState.update { state ->
                 if (state.responseState is ResponseState.Loading) {
                     state.copy(responseState = ResponseState.Error(UiText.Resource(error)))
@@ -1249,9 +1274,9 @@ open class RadioConfigViewModel(
 
     /**
      * Resolves a pending SAVE response to success ("node is restarting") when a restart is expected. Called on the
-     * transport-drop edge (the reboot) and as the request-timeout backstop. Scoped to saves (route is empty; gets keep
-     * their route set) and gated on [NodeRestartTracker.restartExpected] so a genuine unexpected disconnect still
-     * surfaces normally. Clears pending requests first so a request deadline can't later flip success back to error.
+     * transport-drop edge (the reboot). Scoped to saves (route is empty; gets keep their route set) and gated on
+     * [NodeRestartTracker.restartExpected] so a genuine unexpected disconnect still surfaces normally. Clears pending
+     * requests first so a request deadline can't later flip success back to error.
      */
     private fun completeRestartingSaveIfPending() {
         if (!nodeRestartTracker.restartExpected.value) return
@@ -1268,9 +1293,11 @@ open class RadioConfigViewModel(
     }
 
     protected fun setResponseStateSuccess() {
+        val applySave = acceptedSave
+        forgetUnacceptedSave()
         radioConfigState.update { state ->
             if (state.responseState is ResponseState.Loading) {
-                state.copy(responseState = ResponseState.Success(true))
+                applySave(state).copy(responseState = ResponseState.Success(true))
             } else {
                 state // Return the unchanged state for other response states
             }
@@ -1284,6 +1311,7 @@ open class RadioConfigViewModel(
     protected fun sendError(error: UiText) = setResponseStateError(error)
 
     private fun setResponseStateError(error: UiText) {
+        forgetUnacceptedSave()
         radioConfigState.update { it.copy(responseState = ResponseState.Error(error)) }
     }
 
@@ -1353,16 +1381,16 @@ open class RadioConfigViewModel(
         // A channel write unacknowledged by its deadline is not counted, so its batch stops there.
         if (timedOutBatchRequest) invalidateManualChannelBatch()
         if (!hasPendingRequestsForRoute(request.route) && radioConfigState.value.route == request.route) {
-            // A save that reboots the node races the reboot against its ACK; a timeout here during an
-            // expected restart means the reboot won - treat it as the restarting-success, not an error.
+            // A save that reboots the node races the reboot against its ACK. A link lost since the save was sent
+            // means the reboot won - treat it as the restarting-success, not an error. Silence over a link that
+            // stayed up means the node never restarted, so the save is not known to have been applied.
             // A manual channel batch never reboots, so exclude it even inside a stale restart window.
             // nRF52 firmware jumps to its bootloader without acking, so a DFU request only fails loudly.
-            // A request the app never sent cannot have been won by a restart.
             val restartWon =
                 nodeRestartTracker.restartExpected.value &&
                     !timedOutBatchRequest &&
                     !manualChannelBatchInFlight() &&
-                    !request.unreachable
+                    request.linkLost
             if ((restartWon || timedOutDfuRequest) && radioConfigState.value.route.isEmpty()) {
                 setResponseStateSuccess()
             } else if (request.unreachable) {
@@ -1494,7 +1522,10 @@ open class RadioConfigViewModel(
                     refuse(request, UiText.Resource(Res.string.not_connected), late)
 
                 // A sent save may lose its answer to the reboot it triggers; only an unsent one fails at the deadline.
-                reply == AdminResult.NodeUnreachable -> request.unreachable = !request.linkUpAtIssue
+                reply == AdminResult.NodeUnreachable -> {
+                    request.unreachable = !request.linkUpAtIssue
+                    request.linkLost = request.linkUpAtIssue
+                }
 
                 else -> reply?.refusalText()?.let { refuse(request, it, late) }
             }

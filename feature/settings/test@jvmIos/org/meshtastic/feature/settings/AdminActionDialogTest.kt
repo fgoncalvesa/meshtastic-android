@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.resources.getString
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.feature.settings.radio.AdminRoute
 import org.meshtastic.feature.settings.radio.RadioConfigState
@@ -51,5 +52,7 @@ class AdminActionDialogTest {
         }
 
         onNodeWithText("Node: Hilltop").assertIsDisplayed()
+        // The button says what it does, not "Send".
+        onNodeWithText(getString(route.title)).assertIsDisplayed()
     }
 }

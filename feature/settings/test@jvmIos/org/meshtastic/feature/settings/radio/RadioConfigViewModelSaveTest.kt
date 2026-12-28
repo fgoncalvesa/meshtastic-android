@@ -238,7 +238,9 @@ class RadioConfigViewModelSaveTest : RadioConfigViewModelTestBase() {
                 }
                 .build()
 
+        adminController.onSetConfig = { _, _ -> AdminResult.Success(Unit) }
         viewModel.setConfig(config)
+        runCurrent()
 
         viewModel.radioConfigState.test {
             val state = awaitItem()
@@ -414,7 +416,9 @@ class RadioConfigViewModelSaveTest : RadioConfigViewModelTestBase() {
                 .build()
 
         // First save transitions OFF→ON and onboards via set_ham_mode.
+        adminController.onSetHamMode = { _, _ -> AdminResult.Success(Unit) }
         viewModel.saveUserConfig(user)
+        runCurrent()
         // A later save while already licensed must use set_owner so other owner fields propagate.
         val edited = user.newBuilder().also { wb -> wb.short_name = "KK7B" }.build()
         viewModel.saveUserConfig(edited)
@@ -493,23 +497,54 @@ class RadioConfigViewModelSaveTest : RadioConfigViewModelTestBase() {
                 }
                 .build()
 
+        adminController.onSetModuleConfig = { _, _ -> AdminResult.Success(Unit) }
         viewModel.setModuleConfig(config)
+        runCurrent()
 
         assertContains(adminController.callsTo(AdminController::setModuleConfig), listOf(123, config))
         assertEquals(true, viewModel.radioConfigState.value.moduleConfig.mqtt?.enabled)
     }
 
     @Test
-    fun `setModuleConfig merges mesh_beacon into state before the radio answers`() = runTest {
+    fun `setModuleConfig merges mesh_beacon into state once the radio accepts it`() = runTest {
         val node = Node(num = 123, user = User.Builder().also { wb -> wb.id = "!123" }.build())
         nodeRepository.setNodes(listOf(node))
         viewModel = createViewModel()
         val beacon = MeshBeaconConfig.Builder().also { wb -> wb.broadcast_message = "join us" }.build()
 
+        adminController.onSetModuleConfig = { _, _ -> AdminResult.Success(Unit) }
         viewModel.setModuleConfig(ModuleConfig.Builder().also { wb -> wb.mesh_beacon = beacon }.build())
+        runCurrent()
 
-        // Pins the optimistic mesh_beacon merge: a second save in the same session reads this, not the radio's reply.
+        // Pins the mesh_beacon merge: a second save in the same session reads this, not the radio's reply.
         assertEquals(beacon, viewModel.radioConfigState.value.moduleConfig.mesh_beacon)
+    }
+
+    @Test
+    fun `an owner save shows as saved only once the radio accepts it`() = runTest {
+        val node = Node(num = 123, user = User.Builder().also { wb -> wb.id = "!123" }.build())
+        nodeRepository.setNodes(listOf(node))
+        val answers = mutableListOf(CompletableDeferred<AdminResult<Unit>>(), CompletableDeferred())
+        val sent = answers.toMutableList()
+        adminController.onSetOwner = { _, _ -> sent.removeAt(0).await() }
+        viewModel = createViewModel()
+        val before = viewModel.radioConfigState.value.userConfig
+        val renamed = User.Builder().also { wb -> wb.long_name = "New Name" }.build()
+
+        viewModel.setOwner(renamed)
+        runCurrent()
+        assertEquals(before, viewModel.radioConfigState.value.userConfig)
+        advanceTimeBy(30_001)
+        runCurrent()
+        assertTrue(viewModel.radioConfigState.value.responseState is ResponseState.Error)
+        assertEquals(before, viewModel.radioConfigState.value.userConfig)
+
+        viewModel.clearPacketResponse()
+        viewModel.setOwner(renamed)
+        runCurrent()
+        answers[1].complete(AdminResult.Success(Unit))
+        runCurrent()
+        assertEquals(renamed, viewModel.radioConfigState.value.userConfig)
     }
 
     @Test

@@ -33,6 +33,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -64,7 +66,9 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.live_update_unread
 import org.meshtastic.core.resources.node_restarting
 import org.meshtastic.core.ui.navigation.icon
+import org.meshtastic.core.ui.util.LocalTabReselectGuard
 import org.meshtastic.core.ui.util.LocalTvMode
+import org.meshtastic.core.ui.util.TabReselectGuard
 import org.meshtastic.core.ui.util.label
 import org.meshtastic.core.ui.viewmodel.UIViewModel
 import org.meshtastic.sdk.ConnectionState
@@ -97,7 +101,7 @@ fun MeshtasticNavigationSuite(
 
     val layoutType = navigationSuiteLayoutType(adaptiveInfo)
     val showLabels =
-        layoutType == NavigationSuiteType.NavigationRail &&
+        layoutType == NavigationSuiteType.NavigationBar ||
             adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
     // TV navigation guidance: Back from a screen's content moves focus to the active tab, and only a further Back goes
@@ -110,6 +114,8 @@ fun MeshtasticNavigationSuite(
         isBackEnabled = tvMode && contentHasFocus,
         onBackCompleted = { activeTabFocus.requestFocus() },
     )
+
+    val reselectGuard = remember { TabReselectGuard() }
 
     // Resolved here because the scaffold's item scope is not composable.
     val tabs = visibleDestinations.map { destination ->
@@ -130,7 +136,13 @@ fun MeshtasticNavigationSuite(
                 item(
                     selected = selected,
                     modifier = if (tvMode && selected) tabModifier.focusRequester(activeTabFocus) else tabModifier,
-                    onClick = { handleNavigation(destination, topLevelDestination, multiBackstack, uiViewModel) },
+                    onClick = {
+                        val navigate = {
+                            handleNavigation(destination, topLevelDestination, multiBackstack, uiViewModel)
+                        }
+                        // Another tab keeps this one's pages and their edits, so only a repress can lose them.
+                        if (selected) reselectGuard.reselect(navigate) else navigate()
+                    },
                     icon = {
                         NavigationIconContent(
                             destination = destination,
@@ -143,7 +155,7 @@ fun MeshtasticNavigationSuite(
                     },
                     label =
                     if (showLabels) {
-                        { Text(stringResource(destination.label)) }
+                        { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     } else {
                         null
                     },
@@ -151,7 +163,9 @@ fun MeshtasticNavigationSuite(
             }
         },
     ) {
-        Row(modifier = Modifier.onFocusChanged { contentHasFocus = it.hasFocus }) { content() }
+        CompositionLocalProvider(LocalTabReselectGuard provides reselectGuard) {
+            Row(modifier = Modifier.onFocusChanged { contentHasFocus = it.hasFocus }) { content() }
+        }
     }
 }
 

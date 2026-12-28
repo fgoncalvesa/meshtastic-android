@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -84,7 +86,10 @@ import org.meshtastic.core.resources.collapse_chart
 import org.meshtastic.core.resources.expand_chart
 import org.meshtastic.core.resources.info
 import org.meshtastic.core.resources.logs
+import org.meshtastic.core.resources.metrics_empty_hint
+import org.meshtastic.core.resources.metrics_empty_title
 import org.meshtastic.core.resources.save
+import org.meshtastic.core.ui.component.EmptyState
 import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.icon.BarChart
 import org.meshtastic.core.ui.icon.Info
@@ -386,27 +391,36 @@ fun <T> BaseMetricScreen(
 
             controlPart()
 
-            AdaptiveMetricLayout(
-                isChartExpanded = isChartExpanded,
-                modifier = Modifier.weight(1f),
-                chartPart = { modifier ->
-                    chartPart(modifier, selectedX, vicoScrollState) { x ->
-                        selectedX = x
-                        val index = data.indexOfFirst { timeProvider(it) == x }
-                        if (index != -1) {
-                            coroutineScope.launch { lazyListState.animateScrollToItem(index) }
+            if (data.isEmpty()) {
+                EmptyState(
+                    icon = MeshtasticIcons.BarChart,
+                    title = stringResource(Res.string.metrics_empty_title),
+                    supportingText = stringResource(Res.string.metrics_empty_hint),
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                )
+            } else {
+                AdaptiveMetricLayout(
+                    isChartExpanded = isChartExpanded,
+                    modifier = Modifier.weight(1f),
+                    chartPart = { modifier ->
+                        chartPart(modifier, selectedX, vicoScrollState) { x ->
+                            selectedX = x
+                            val index = data.indexOfFirst { timeProvider(it) == x }
+                            if (index != -1) {
+                                coroutineScope.launch { lazyListState.animateScrollToItem(index) }
+                            }
                         }
-                    }
-                },
-                listPart = { modifier ->
-                    listPart(modifier, selectedX, lazyListState) { x ->
-                        selectedX = x
-                        coroutineScope.launch {
-                            vicoScrollState.animateScroll(Scroll.Absolute.x(x, CommonCharts.SCROLL_BIAS))
+                    },
+                    listPart = { modifier ->
+                        listPart(modifier, selectedX, lazyListState) { x ->
+                            selectedX = x
+                            coroutineScope.launch {
+                                vicoScrollState.animateScroll(Scroll.Absolute.x(x, CommonCharts.SCROLL_BIAS))
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
 
             bottomContent()
         }

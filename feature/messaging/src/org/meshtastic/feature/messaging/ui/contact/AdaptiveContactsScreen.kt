@@ -33,6 +33,7 @@ fun AdaptiveContactsScreen(
     backStack: NavBackStack<NavKey>,
     scrollToTopEvents: Flow<ScrollToTopEvent>,
     onHandleDeepLink: (CommonUri, onInvalid: () -> Unit) -> Unit,
+    onNavigateToConnections: () -> Unit = {},
 ) {
     val contactsViewModel = assistedMetroViewModel<ContactsViewModel>()
 
@@ -46,5 +47,6 @@ fun AdaptiveContactsScreen(
         onNavigateToFilterSettings = { backStack.add(SettingsRoute.FilterSettings) },
         scrollToTopEvents = scrollToTopEvents,
         activeContactKey = null,
+        onNavigateToConnections = onNavigateToConnections,
     )
 }

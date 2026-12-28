@@ -21,9 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.map_show_all_nodes
 import org.meshtastic.core.resources.zoom_in
 import org.meshtastic.core.resources.zoom_out
 import org.meshtastic.core.ui.icon.Add
+import org.meshtastic.core.ui.icon.CenterFocusStrong
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Remove
 
@@ -37,10 +39,24 @@ import org.meshtastic.core.ui.icon.Remove
  *
  * Separate from [MapControlsOverlay] on purpose. That toolbar holds the occasional controls — filter, basemap, layers —
  * and belongs at the top; zoom belongs where the thumb is.
+ *
+ * @param onShowAllNodes Brings every node into view. Null hides the button, for maps that show a single thing.
  */
 @Composable
-fun MapZoomControls(onZoomIn: () -> Unit, onZoomOut: () -> Unit, modifier: Modifier = Modifier) {
+fun MapZoomControls(
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    modifier: Modifier = Modifier,
+    onShowAllNodes: (() -> Unit)? = null,
+) {
     VerticalFloatingToolbar(expanded = true, modifier = modifier) {
+        onShowAllNodes?.let { onClick ->
+            MapButton(
+                icon = MeshtasticIcons.CenterFocusStrong,
+                contentDescription = stringResource(Res.string.map_show_all_nodes),
+                onClick = onClick,
+            )
+        }
         MapButton(
             icon = MeshtasticIcons.Add,
             contentDescription = stringResource(Res.string.zoom_in),

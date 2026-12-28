@@ -194,6 +194,7 @@
     <string name="bonding_failed_retry">Pairing did not complete. Try pairing again.</string>
     <string name="boot_reconnect_blocked_message">Nearby devices permission is off, so your radio cannot be reached over Bluetooth. Tap to turn it back on.</string>
     <string name="boot_reconnect_blocked_title">Meshtastic can't reconnect</string>
+    <string name="bottom_nav_map">Map</string>
     <string name="bottom_nav_settings">Settings</string>
     <string name="busy_noise_floor">Busy floor</string>
     <plurals name="cache_limit_eviction_warning">
@@ -413,6 +414,8 @@
     <string name="contrast_medium">Medium</string>
     <string name="contrast_standard">Standard</string>
     <string name="conversations">Conversations</string>
+    <string name="conversations_empty_hint">Your channels and messages show up here once you connect a radio.</string>
+    <string name="conversations_empty_title">No conversations yet</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="copy">Copy</string>
     <string name="copyright_notice">Meshtastic® Copyright Meshtastic LLC</string>
@@ -770,6 +773,7 @@
     <string name="external_notification_config">External Notification Config</string>
     <string name="external_power_short">PWR</string>
     <string name="factory_reset">Factory reset</string>
+    <string name="factory_reset_warning">This erases the radio's settings, channels, node list and encryption keys. Afterwards you have to set it up and pair it with your phone again. This can't be undone.</string>
     <string name="fair">Fair</string>
     <string name="fallback_node_name">Meshtastic %1$s</string>
     <string name="favorite">Favorite</string>
@@ -782,7 +786,7 @@
     <string name="filter_disable_for_contact">Disable filter here</string>
     <string name="filter_enable">Filter all conversations</string>
     <string name="filter_enable_for_contact">Enable filter here</string>
-    <string name="filter_enable_summary">Hide messages containing filter words in every channel and DM. Turn it off for one conversation from its menu.</string>
+    <string name="filter_enable_summary">Hide channel messages containing filter words. Direct messages and messages that mention you are always shown. Turn it off for one conversation from its menu.</string>
     <string name="filter_hide_count">Hide %1$d filtered</string>
     <string name="filter_icon">Filter</string>
     <string name="filter_message_label">Filtered</string>
@@ -1108,6 +1112,7 @@
     <string name="ip_port">Port:</string>
     <string name="jump_to_latest_from">%1$s</string>
     <string name="jump_to_latest_from_and_more">%1$s +%2$d</string>
+    <string name="keep_editing">Keep editing</string>
     <!-- KEY -->
     <string name="key_backup_choice">%1$s, backed up %2$s</string>
     <string name="key_backup_deleted">Key backup deleted</string>
@@ -1416,6 +1421,7 @@
     <string name="map_reporting_consent_header">Consent to Share Unencrypted Node Data via MQTT</string>
     <string name="map_reporting_consent_text">By enabling this feature, you acknowledge and expressly consent to the transmission of your device’s real-time geographic location over the MQTT protocol without encryption. This location data may be used for purposes such as live map reporting, device tracking, and related telemetry functions.</string>
     <string name="map_select_download_region">Select download region</string>
+    <string name="map_show_all_nodes">Show all nodes</string>
     <string name="map_start_download">Start Download</string>
     <string name="map_style_selection">Map style selection</string>
     <string name="map_subDescription">bearing: %1$d° distance: %2$s</string>
@@ -1611,6 +1617,8 @@
     <string name="message_translated_label">Translated</string>
     <string name="messages">Messages</string>
     <string name="metric_channel_label">%1$s %2$d</string>
+    <string name="metrics_empty_hint">New entries show up here as your radio receives them. If a short time range is selected, try a longer one.</string>
+    <string name="metrics_empty_title">Nothing logged yet</string>
     <string name="metrics_export_failed">Export failed</string>
     <string name="metrics_export_failed_detail">The file could not be written.</string>
     <string name="micrograms_per_cubic_meter">µg/m³</string>
@@ -1839,6 +1847,7 @@
     <string name="node_sort_via_favorite">via Favorite</string>
     <string name="node_sort_via_mqtt">via MQTT</string>
     <string name="nodedb_reset">NodeDB reset</string>
+    <string name="nodedb_reset_warning">This clears the list of nodes on the radio. Nodes come back as the radio hears them again. The radio's settings stay as they are.</string>
     <!-- NODES -->
     <string name="nodes">Nodes</string>
     <string name="nodes_at_this_location">Nodes at this location</string>
@@ -2179,6 +2188,8 @@
         <item quantity="one">%1$d node will be removed from your list until your node receives data from it again.</item>
         <item quantity="other">%1$d nodes will be removed from your list until your node receives data from them again.</item>
     </plurals>
+    <string name="remove_only_channel_message">The radio needs a channel to exchange messages with others. If you save without one, add another before you send anything.</string>
+    <string name="remove_only_channel_title">Remove your only channel?</string>
     <string name="replace">Replace</string>
     <string name="reply">Reply</string>
     <string name="replying_to">Replying to %1$s</string>
@@ -2632,6 +2643,8 @@
     <string name="unmute">Unmute</string>
     <string name="unmute_selected">Unmute selected</string>
     <string name="unrecognized">Unrecognized</string>
+    <string name="unsaved_changes_message">You haven't saved your changes to the radio yet.</string>
+    <string name="unsaved_changes_title">Discard your changes?</string>
     <string name="unset">Unset - 0</string>
     <string name="unsupported_device">This device isn't supported</string>
     <string name="update_status">Update status</string>

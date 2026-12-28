@@ -57,6 +57,8 @@ On **Settings → User**. The screen also shows the read-only **Node ID** and **
 
 The footer appears as soon as you change something. **Discard** throws the change away, and the other button writes it to the node: it reads **Save & restart** on the screens the firmware applies with a reboot — Position, Network, Bluetooth, Security, and most module screens — and **Save** everywhere else.
 
+Going back or tapping the **Settings** tab again with changes you haven't saved asks before discarding them.
+
 The status message is saved with the same **Save**, but it never reboots the node — and, like the
 rest of this screen, it can be edited on a remote node you administer. For your own node there is a
 shortcut while it is connected: touch & hold your node in the [node list](nodes.md) and choose

@@ -24,16 +24,24 @@ import org.meshtastic.proto.Config.LoRaConfig.RegionCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ChannelScreenTest {
     @Test
-    fun `channel share state defaults to a replace URL`() {
+    fun `channel share state starts on add so a link never wipes the reader's channels`() {
+        val url = ChannelShareState().uriString(ChannelSet.Builder().build())
+
+        assertTrue(url.contains("?add=true"))
+    }
+
+    @Test
+    fun `a replace link carries the LoRa config`() {
         val channelSet =
             ChannelSet.Builder()
                 .also { wb -> wb.lora_config = LoRaConfig.Builder().also { wb -> wb.region = RegionCode.US }.build() }
                 .build()
 
-        val url = ChannelShareState().uriString(channelSet)
+        val url = ChannelShareState().apply { shouldAdd = false }.uriString(channelSet)
 
         assertFalse(url.contains("?add=true"))
         assertEquals(channelSet.lora_config, CommonUri.parse(url).toChannelSet().lora_config)
