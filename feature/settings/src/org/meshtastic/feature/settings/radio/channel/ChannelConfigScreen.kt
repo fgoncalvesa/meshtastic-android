@@ -96,7 +96,7 @@ fun ChannelConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
             firmwareVersion = state.metadata?.firmware_version ?: "0.0.0",
             enabled = state.connected,
             isFetching = state.responseState is ResponseState.Loading,
-            isSaving = state.responseState.isWaiting(),
+            isSaving = state.responseState.coversPage(),
             onPositiveClicked = { channelListInput -> viewModel.updateChannels(channelListInput, state.channelList) },
         )
 

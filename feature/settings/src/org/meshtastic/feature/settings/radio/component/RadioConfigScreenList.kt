@@ -102,8 +102,9 @@ fun <T : Message<T, *>> RadioConfigScreenList(
     }
     val onLeave =
         confirmLeavingUnsaved(
-            // A save in flight still compares as unsaved until the radio's answer lands.
-            hasUnsavedChanges = hasUnsavedChanges && !responseState.isWaiting(),
+            // A save in flight still compares as unsaved until the radio's answer lands. The page can be edited while
+            // its own values are being read, though, and those edits count.
+            hasUnsavedChanges = hasUnsavedChanges && !responseState.coversPage(),
             onDiscard = discard,
             onBack = onBack,
         )

@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,14 +43,29 @@ import org.meshtastic.core.resources.unsaved_changes_message
 import org.meshtastic.core.resources.unsaved_changes_title
 import org.meshtastic.core.ui.component.MeshtasticResourceDialog
 import org.meshtastic.core.ui.component.PreferenceFooter
+import org.meshtastic.core.ui.util.LocalTabReselectGuard
 
 /**
- * Asks before leaving a settings page while [hasUnsavedChanges], on the system back gesture and on the returned action,
- * which the page's up arrow must use. [onDiscard] runs before [onBack] when the user chooses to leave.
+ * Asks before leaving a settings page while [hasUnsavedChanges], on the system back gesture, on a tap on the tab
+ * already showing, and on the returned action, which the page's up arrow must use. [onDiscard] runs before [onBack], or
+ * before the tab goes back to its root, when the user chooses to leave.
  */
 @Composable
 internal fun confirmLeavingUnsaved(hasUnsavedChanges: Boolean, onDiscard: () -> Unit, onBack: () -> Unit): () -> Unit {
     var asking by rememberSaveable { mutableStateOf(false) }
+    // What the tab bar was about to do when it asked; null when the way out is [onBack].
+    var reselectTab by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val reselectGuard = LocalTabReselectGuard.current
+    DisposableEffect(reselectGuard, hasUnsavedChanges) {
+        val ask: (() -> Unit) -> Unit = { leave ->
+            reselectTab = leave
+            asking = true
+        }
+        if (hasUnsavedChanges) reselectGuard?.askFirst = ask
+        // A page sliding out may go after the next one has set its own.
+        onDispose { if (reselectGuard?.askFirst === ask) reselectGuard.askFirst = null }
+    }
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -65,9 +82,12 @@ internal fun confirmLeavingUnsaved(hasUnsavedChanges: Boolean, onDiscard: () -> 
             onConfirm = {
                 asking = false
                 onDiscard()
-                onBack()
+                reselectTab?.invoke() ?: onBack()
             },
-            onDismiss = { asking = false },
+            onDismiss = {
+                asking = false
+                reselectTab = null
+            },
         )
     }
 

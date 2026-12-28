@@ -35,4 +35,7 @@ sealed class ResponseState<out T> {
     data class Error(val error: UiText) : ResponseState<Nothing>()
 
     fun isWaiting() = this !is Empty
+
+    /** Waiting on something that covers the page, such as a save; a read behind an editable page does not. */
+    fun coversPage() = isWaiting() && (this as? Loading)?.showOverlay != false
 }
