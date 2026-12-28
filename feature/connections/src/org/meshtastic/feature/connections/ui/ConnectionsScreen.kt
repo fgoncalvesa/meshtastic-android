@@ -592,8 +592,7 @@ fun ConnectionsScreen(
                             else -> {
                                 val demoName = stringResource(Res.string.demo_mode)
                                 NoDeviceContent(
-                                    onTryDemo =
-                                    { scanModel.connectToDemo(demoName) }.takeIf { scanModel.offersDemo },
+                                    onTryDemo = { scanModel.connectToDemo(demoName) }.takeIf { scanModel.offersDemo },
                                 )
                             }
                         }

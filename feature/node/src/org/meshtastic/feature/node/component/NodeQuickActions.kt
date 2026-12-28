@@ -80,27 +80,36 @@ internal fun NodeQuickActions(
     ) {
         val itemModifier = Modifier.weight(1f).fillMaxHeight()
         if (showMessageAction) {
-            QuickAction(stringResource(Res.string.message), MeshtasticIcons.Message, itemModifier) {
-                onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.DirectMessage(node)))
-            }
+            QuickAction(
+                label = stringResource(Res.string.message),
+                icon = MeshtasticIcons.Message,
+                onClick = { onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.DirectMessage(node))) },
+                modifier = itemModifier,
+            )
         }
         // The node's own map draws its logged positions, so there is nothing to open without any.
         if (hasPositionLog && node.validPosition != null) {
-            QuickAction(stringResource(Res.string.on_map), MeshtasticIcons.Map, itemModifier) {
-                onAction(NodeDetailAction.Navigate(NodeDetailRoute.PositionLog(node.num)))
-            }
+            QuickAction(
+                label = stringResource(Res.string.on_map),
+                icon = MeshtasticIcons.Map,
+                onClick = { onAction(NodeDetailAction.Navigate(NodeDetailRoute.PositionLog(node.num))) },
+                modifier = itemModifier,
+            )
         }
         if (!isLocal) {
-            FavoriteAction(node, itemModifier, onAction)
+            FavoriteAction(node, onAction, itemModifier)
         }
-        QuickAction(stringResource(Res.string.share), MeshtasticIcons.QrCode2, itemModifier) {
-            onAction(NodeDetailAction.ShareContact)
-        }
+        QuickAction(
+            label = stringResource(Res.string.share),
+            icon = MeshtasticIcons.QrCode2,
+            onClick = { onAction(NodeDetailAction.ShareContact) },
+            modifier = itemModifier,
+        )
     }
 }
 
 @Composable
-private fun QuickAction(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun QuickAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         modifier = modifier.semantics { role = Role.Button },
@@ -113,7 +122,7 @@ private fun QuickAction(label: String, icon: ImageVector, modifier: Modifier = M
 }
 
 @Composable
-private fun FavoriteAction(node: Node, modifier: Modifier, onAction: (NodeDetailAction) -> Unit) {
+private fun FavoriteAction(node: Node, onAction: (NodeDetailAction) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier =

@@ -94,13 +94,14 @@ fun YourRadioSection(
     connectionIdentity: ConnectionIdentity?,
     onRouteClick: (Enum<*>) -> Unit,
     onNavigate: (Route) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val waiting = state.responseState.isWaiting()
     val enabled = radioActionRowsEnabled(state.connected, waiting, isManaged)
     val readable = radioConfigRowsReadable(state.connected, state.isLocal, waiting, isManaged)
     val title = if (state.isLocal) Res.string.settings_your_radio else Res.string.configuration
 
-    ExpressiveSection(title = stringResource(title)) {
+    ExpressiveSection(title = stringResource(title), modifier = modifier) {
         if (isManaged) {
             ManagedMessage()
         } else if (!state.connected && state.isLocal) {
@@ -131,12 +132,13 @@ fun AdvancedRadioSections(
     onRestoreDatabase: () -> Unit,
     destNum: Int?,
     onNavigate: (Route) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val waiting = state.responseState.isWaiting()
     val enabled = radioActionRowsEnabled(state.connected, waiting, isManaged)
     val readable = radioConfigRowsReadable(state.connected, state.isLocal, waiting, isManaged)
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ExpressiveSection(title = stringResource(Res.string.advanced_title)) {
             if (isManaged) {
                 ManagedMessage()

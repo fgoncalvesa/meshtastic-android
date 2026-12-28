@@ -92,8 +92,8 @@ fun NodeDetailContent(
 }
 
 /**
- * Scrollable list of node detail sections: everyday actions and readings first, then history and tests, name and
- * notes, technical details, administration, and ignoring or removing the node.
+ * Scrollable list of node detail sections: everyday actions and readings first, then history and tests, name and notes,
+ * technical details, administration, and ignoring or removing the node.
  */
 @Composable
 fun NodeDetailList(

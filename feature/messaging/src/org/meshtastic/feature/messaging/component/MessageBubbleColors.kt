@@ -34,8 +34,12 @@ import org.meshtastic.core.ui.theme.primaryLight
  */
 internal fun ColorScheme.messageBubble(fromLocal: Boolean, faded: Boolean = false): Color = when {
     !fromLocal -> surfaceContainerHigh
+
     !faded && isAppScheme -> OffgridPalette.Blue
-    surface.luminance() < DARK_SURFACE_LUMINANCE -> lerp(surfaceContainerHigh, primaryContainer, OWN_BUBBLE_DARK_MIX)
+
+    surface.luminance() < DARK_SURFACE_LUMINANCE ->
+        lerp(surfaceContainerHigh, primaryContainer, OWN_BUBBLE_DARK_MIX)
+
     else -> primaryContainer
 }
 

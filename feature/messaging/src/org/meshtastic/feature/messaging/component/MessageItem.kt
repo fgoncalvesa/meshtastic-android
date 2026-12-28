@@ -204,7 +204,12 @@ fun MessageItem(
     val bodyText = message.displayedText(searching = searchQuery.isNotEmpty())
     if (activeSheet != null) {
         KeepRowInList()
-        ModalBottomSheet(onDismissRequest = { activeSheet = null }, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = { activeSheet = null },
+            sheetState = sheetState,
+            // The color of the rows in it.
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
             when (activeSheet) {
                 ActiveSheet.Actions -> {
                     MessageActionsContent(
@@ -495,7 +500,9 @@ fun MessageItem(
                             val mentionDisplayName =
                                 remember(resolveMention) {
                                     { id: String ->
-                                        resolveMention(id)?.let { it.effectiveLongName.ifEmpty { it.user.short_name } }
+                                        resolveMention(id)?.let {
+                                            it.effectiveLongName.ifEmpty { it.user.short_name }
+                                        }
                                     }
                                 }
                             AutoLinkText(
@@ -516,17 +523,19 @@ fun MessageItem(
                                 // All mesh diagnostics (signature, hops, transport) grouped in one compact
                                 // run.
                                 DiagnosticsRow {
-                                    // XEdDSA is only set on verified broadcasts, never DMs — so this never shows on a
-                                    // DM.
+                                    // XEdDSA is only set on verified broadcasts, never DMs, so a DM never shows
+                                    // this.
                                     if (message.xeddsaSigned) {
                                         Icon(
                                             imageVector = MeshtasticIcons.ShieldCheck,
-                                            contentDescription = stringResource(Res.string.security_signed_verified),
+                                            contentDescription =
+                                            stringResource(Res.string.security_signed_verified),
                                             modifier = Modifier.size(14.dp),
                                             tint = MaterialTheme.colorScheme.StatusGreen,
                                         )
                                     }
-                                    // The conversation's lock claims public-key encryption; this reply did not have it.
+                                    // The conversation's lock claims public-key encryption; this reply did not have
+                                    // it.
                                     if (message.channelKeyEncrypted) {
                                         Icon(
                                             imageVector = MeshtasticIcons.LockOpen,

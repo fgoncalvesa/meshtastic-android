@@ -953,8 +953,7 @@ class ScannerViewModelTest : ScannerViewModelTestFixture() {
         harness.clearViewModel(subject)
     }
 
-    @Test
-    fun `the demo is not offered where there is none`() = runTest { assertEquals(false, viewModel.offersDemo) }
+    @Test fun `the demo is not offered where there is none`() = runTest { assertEquals(false, viewModel.offersDemo) }
 
     // ── onSelected stops active scan before connection setup ────────────────────────────────
 

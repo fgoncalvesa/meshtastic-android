@@ -92,6 +92,8 @@ fun MapFilterSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        // The color of the rows in it.
+        containerColor = MaterialTheme.colorScheme.surface,
         sheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,

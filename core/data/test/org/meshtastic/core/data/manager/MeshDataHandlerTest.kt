@@ -1682,6 +1682,8 @@ class MeshDataHandlerTest {
         dataMapper.results[packet] = dataPacket
         nodeManager.setMyNodeNum(123)
         nodeManager.putNode(Node(num = 123, user = User.Builder().also { wb -> wb.id = myId }.build()))
+        // Provide the sender node so getSenderName() doesn't fall back to getString, which this variant can't load
+        nodeManager.putNode(Node(num = 456, user = User.Builder().also { wb -> wb.id = "!remote" }.build()))
         messageFilter.filtered += dataPacket.text.orEmpty()
 
         handler.handleReceivedData(packet, 123)
@@ -1695,6 +1697,8 @@ class MeshDataHandlerTest {
         val packet = mentionPacket()
         val dataPacket = mentionDataPacket().copy(to = myId, bytes = "spam content".encodeToByteArray().toByteString())
         dataMapper.results[packet] = dataPacket
+        // Provide the sender node so getSenderName() doesn't fall back to getString, which this variant can't load
+        nodeManager.putNode(Node(num = 456, user = User.Builder().also { wb -> wb.id = "!remote" }.build()))
         messageFilter.filtered += "spam content"
 
         handler.handleReceivedData(packet, 123)
