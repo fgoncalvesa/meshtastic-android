@@ -58,6 +58,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.meshtastic.core.common.util.isSameLocalDay
 import org.meshtastic.core.model.ContactKey
@@ -420,14 +421,7 @@ private fun RenderPagedChatMessageRow(
         onShowReactions = { onShowReactions(message.emojis) },
         onNavigateToOriginalMessage = {
             coroutineScope.launch {
-                // Note: With pagination, we can't guarantee the original message is loaded
-                // Optimized: Use snapshot to find index to avoid side-effects during search
-                val targetIndex =
-                    state.messages.itemSnapshotList.indexOfFirst { it?.packetId == message.replyId }.takeIf { it != -1 }
-
-                if (targetIndex != null) {
-                    listState.animateScrollToItem(index = targetIndex)
-                }
+                listState.scrollToMessage(state.messages) { it.packetId == message.replyId }
             }
         },
         hasSamePrev = hasSamePrev,
@@ -482,7 +476,9 @@ private fun AutoScrollToBottomPaged(
     // Consolidated scroll logic to prevent race conditions
     // Fixes issue where multiple scroll operations could trigger simultaneously
     // by unifying all scroll triggers into a single LaunchedEffect
-    LaunchedEffect(messages.itemCount) {
+    // Keyed on the newest message, not the count: loading older pages must not pull the list back down.
+    val newestUuid = messages.itemSnapshotList.firstOrNull()?.uuid
+    LaunchedEffect(newestUuid) {
         // Use cached position (captured when scroll was idle) to decide if we should auto-scroll
         // This prevents race conditions where new message renders before we check position
         if (cachedAtBottom && messages.itemCount > 0) {
@@ -503,6 +499,28 @@ internal suspend fun LazyListState.scrollToFirstUnread(index: Int) {
     val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
     animateScrollToItem(index, scrollOffset = item.size - layoutInfo.viewportEndOffset)
 }
+
+/**
+ * Scrolls to the newest message that [matches], loading older pages until it turns up. Stays put when the conversation
+ * ends without a match, such as for a message the word filter hides.
+ */
+internal suspend fun LazyListState.scrollToMessage(messages: LazyPagingItems<Message>, matches: (Message) -> Boolean) {
+    while (true) {
+        val index = messages.itemSnapshotList.indexOfFirst { it != null && matches(it) }
+        if (index != -1) {
+            animateScrollToItem(index)
+            return
+        }
+        val loaded = messages.itemCount
+        if (loaded == 0 || messages.loadState.append.isFinished) return
+        // Reading the oldest loaded message is what asks paging for the next page.
+        messages[loaded - 1]
+        snapshotFlow { messages.itemCount != loaded || messages.loadState.append.isFinished }.first { it }
+    }
+}
+
+private val LoadState.isFinished: Boolean
+    get() = this is LoadState.Error || endOfPaginationReached
 
 private fun findFirstVisibleUnreadMessage(messages: LazyPagingItems<Message>, visibleIndex: Int): Message? {
     val snapshot = messages.itemSnapshotList

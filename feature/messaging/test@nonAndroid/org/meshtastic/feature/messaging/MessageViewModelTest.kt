@@ -17,8 +17,10 @@
 package org.meshtastic.feature.messaging
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -225,6 +227,20 @@ class MessageViewModelTest {
         assertEquals("abc", savedStateHandle.get<String>("draftMessage:$draftContact"))
         advanceUntilIdle()
         eventually { assertTrue((draftContact to "abc") in packetRepository.draftWrites) }
+    }
+
+    @Test
+    fun testFlushDraftSavesAnEditThatIsStillWaiting() = runTest {
+        loadDraftAndAwait()
+        viewModel.setDraftMessage("on my w")
+        testDispatcher.scheduler.runCurrent()
+
+        viewModel.flushDraft()
+        // Leaving the conversation cancels the scope at once.
+        viewModel.viewModelScope.cancel()
+
+        assertEquals("on my w", savedStateHandle.get<String>("draftMessage:$draftContact"))
+        eventually { assertTrue((draftContact to "on my w") in packetRepository.draftWrites) }
     }
 
     @Test
