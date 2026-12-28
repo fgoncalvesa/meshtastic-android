@@ -28,18 +28,19 @@ The upstream standards define M3 role mappings (Section 8). In this codebase:
 - Dynamic color (Android 12+) is opt-in: the theme picker's Dynamic option stores `MODE_DYNAMIC`, and `MainActivity` passes `AppTheme(dynamicColor = theme == MODE_DYNAMIC)`. The default theme follows the system with the brand scheme. The Android `dynamicColorScheme()` actual is gated by SDK ≥ S; desktop and iOS return null.
 
 ### Brand Colors → Compose
-The M3 roles map to palette steps, not to the two brand colors directly (`Color.kt`, upstream Section 8):
+This fork is Offgrid Chat and has its own colors, taken from its icon. They replace the upstream brand colors; the rest of the standards still applies.
 
-| Standard Name | Hex | Compose Usage |
+| Name | Hex | Compose Usage |
 |---------------|-----|---------------|
-| Primary (Neutral 800) | `#2C2D3C` | `onSurface` / `onBackground` in light mode, not `colorScheme.primary` |
-| Accent (Green 500) | `#67EA94` | `colorScheme.primary` in dark mode; light `primary` is Green 700 `#2D8F52`. Never text on a light background |
-| Green 800 | `#005C2E` | Green text on light surfaces: `colorScheme.primaryText` where a title or label would use `primary`, and light `StatusGreen` |
-| Green 600 | `#3FB86D` | `StatusGreen` in dark mode. Never text or icons on a light background |
-| Error 500 | `#E05252` | Brand error for non-text indicators; `colorScheme.error` is Error 600 `#BA1A1A` light and Error 300 `#FFB4AB` dark |
-| Link | `#5C6BC0` / `#9BA8E0` | Blue 600 light, Blue 400 dark, for clickable text |
+| Blue | `#3B5BDB` | Light `colorScheme.primary` and your own message bubble in both themes. Small text takes `colorScheme.primaryText` |
+| Sky | `#A9B8FF` | Dark `colorScheme.primary` |
+| Deep blue | `#25348F` | Links on light surfaces |
+| Paper | `#F6F7FD` | Light `surface` |
+| Amber | `#FFB224` | Highlights only: unread counts, drafts and search matches. `tertiary` in dark mode |
+| Green 800 / Green 600 | `#005C2E` / `#3FB86D` | `StatusGreen` on light and dark surfaces. Signal and status keep green, amber and red |
+| Error 500 | `#E05252` | Error for non-text indicators; `colorScheme.error` is Error 600 `#BA1A1A` light and Error 300 `#FFB4AB` dark |
 
-> Raw palette defined in `core/ui/src/org/meshtastic/core/ui/theme/CustomColors.kt` (e.g. `N800`, `G500`, `G600`, `G700`, `E500`, `B400`); the scheme values are in `Color.kt`. Reference the M3 token, not the raw `CustomColors` entry, in UI code.
+> The named colors are in `OffgridPalette` in `core/ui/src/org/meshtastic/core/ui/theme/CustomColors.kt`; the scheme values are in `Color.kt`. Reference the M3 token, not the raw entry, in UI code.
 
 ### Key Rules (Android-specific)
 - **Icons:** Use `MeshtasticIcons` (from `core/ui/icon/`), not `material.icons.Icons`

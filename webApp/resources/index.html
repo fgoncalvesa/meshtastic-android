@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Meshtastic</title>
+    <title>Offgrid Chat</title>
     <!-- The one import map: the Toolchain's npm packages plus the scripts in lib/ (scripts/merge-web-import-map.py adds
          webApp/import-map.json after the build). -->
     <script src="import-map-loader.js"></script>
@@ -12,23 +12,23 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
     <link rel="apple-touch-icon" href="icon-512.png">
-    <meta name="theme-color" content="#F5F6FA" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1A1B26" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F6F7FD" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101531" media="(prefers-color-scheme: dark)">
     <!-- No <script src="skiko.js">: redundant for Kotlin/Wasm targets since Compose Multiplatform 1.7 (skiko's
          web runtime ships as an ES module bundled directly into skiko.mjs). -->
     <style>
         /* The app theme's surface and text colors (core/ui Color.kt), so nothing flashes before Compose draws. */
         :root {
-            --surface: #F5F6FA;
-            --on-surface: #2C2D3C;
-            --primary: #2D8F52;
+            --surface: #F6F7FD;
+            --on-surface: #1A2145;
+            --primary: #3B5BDB;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --surface: #1A1B26;
-                --on-surface: #ECEDF3;
-                --primary: #67EA94;
+                --surface: #101531;
+                --on-surface: #ECEFFC;
+                --primary: #A9B8FF;
             }
         }
 
@@ -99,13 +99,13 @@
 <body>
 <div id="webApp"></div>
 <!-- Removed by the app once Compose draws its first frame. -->
-<div id="loading" role="progressbar" aria-label="Loading Meshtastic"><div class="spinner"></div></div>
+<div id="loading" role="progressbar" aria-label="Loading Offgrid Chat"><div class="spinner"></div></div>
 <div id="unsupported" hidden>
-    <h1>Meshtastic Web can't run here</h1>
+    <h1>Offgrid Chat can't run here</h1>
     <p id="unsupported-reason"></p>
 </div>
 <noscript>
-    <p style="text-align: center; padding: 24px;">Meshtastic Web needs JavaScript. Turn it on for this site and reload.</p>
+    <p style="text-align: center; padding: 24px;">Offgrid Chat needs JavaScript. Turn it on for this site and reload.</p>
 </noscript>
 <script>
     (function () {

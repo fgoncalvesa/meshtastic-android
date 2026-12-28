@@ -1579,6 +1579,7 @@ mirror_off
 mirror_unsupported
 mirror_unsupported_hint
 modem_preset
+modified_app_notice
 module_settings
 modules_already_unlocked
 modules_unlocked
@@ -1827,6 +1828,7 @@ notifications_turn_on_summary
 now
 nox
 nox_index
+offgrid_chat
 ### OFFLINE ###
 offline_maps
 offline_maps_empty
@@ -2479,6 +2481,7 @@ traceroute_unknown_hop
 traceroute_waiting
 track_and_share_locations
 track_point
+trademark_notice
 ### TRAFFIC ###
 traffic_management
 traffic_management_config

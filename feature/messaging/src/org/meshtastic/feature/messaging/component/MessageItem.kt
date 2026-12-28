@@ -106,6 +106,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Reply
 import org.meshtastic.core.ui.icon.ShieldCheck
 import org.meshtastic.core.ui.theme.MessageItemColors
+import org.meshtastic.core.ui.theme.OffgridPalette
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellowText
@@ -291,13 +292,15 @@ fun MessageItem(
 
     val containsBel = message.text.contains('\u0007')
 
-    val bubbleColor = MaterialTheme.colorScheme.messageBubble(message.fromLocal)
     // Fades toward the background while other messages are being picked, and for a message the word filter caught.
     val isMuted = message.filtered || (inSelectionMode && !selected)
+    val bubbleColor = MaterialTheme.colorScheme.messageBubble(message.fromLocal, faded = isMuted)
+    val bubbleScheme = MaterialTheme.colorScheme.onMessageBubble(bubbleColor)
     val containerColor =
         if (isMuted) lerp(bubbleColor, MaterialTheme.colorScheme.surface, MUTED_BUBBLE_FADE) else bubbleColor
-    val selectedBorder = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-    val contentColor = MaterialTheme.colorScheme.onSurface
+    // Not primary: that is the color of the bubble itself on a sent message.
+    val selectedBorder = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null
+    val contentColor = bubbleScheme.onSurface
     val metadataStyle = MaterialTheme.typography.labelSmall
     val messageShape =
         getMessageBubbleShape(
@@ -470,115 +473,117 @@ fun MessageItem(
             shape = messageShape,
             border = selectedBorder,
         ) {
-            Column(modifier = Modifier.width(IntrinsicSize.Max)) {
-                OriginalMessageSnippet(
-                    modifier = Modifier.fillMaxWidth(),
-                    message = message,
-                    ourNode = ourNode,
-                    bubbleColor = containerColor,
-                    onNavigateToOriginalMessage = onNavigateToOriginalMessage,
-                )
+            MaterialTheme(colorScheme = bubbleScheme) {
+                Column(modifier = Modifier.width(IntrinsicSize.Max)) {
+                    OriginalMessageSnippet(
+                        modifier = Modifier.fillMaxWidth(),
+                        message = message,
+                        ourNode = ourNode,
+                        bubbleColor = containerColor,
+                        onNavigateToOriginalMessage = onNavigateToOriginalMessage,
+                    )
 
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    if (searchQuery.isNotEmpty()) {
-                        HighlightedText(
-                            text = message.text,
-                            query = searchQuery,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = contentColor,
-                        )
-                    } else {
-                        val mentionDisplayName =
-                            remember(resolveMention) {
-                                { id: String ->
-                                    resolveMention(id)?.let { it.effectiveLongName.ifEmpty { it.user.short_name } }
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        if (searchQuery.isNotEmpty()) {
+                            HighlightedText(
+                                text = message.text,
+                                query = searchQuery,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = contentColor,
+                            )
+                        } else {
+                            val mentionDisplayName =
+                                remember(resolveMention) {
+                                    { id: String ->
+                                        resolveMention(id)?.let { it.effectiveLongName.ifEmpty { it.user.short_name } }
+                                    }
                                 }
-                            }
-                        AutoLinkText(
-                            text = bodyText,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = contentColor,
-                            mentionName = mentionDisplayName,
-                            onMentionClick = { id -> resolveMention(id)?.let(onClickChip) },
-                        )
-                    }
+                            AutoLinkText(
+                                text = bodyText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = contentColor,
+                                mentionName = mentionDisplayName,
+                                onMentionClick = { id -> resolveMention(id)?.let(onClickChip) },
+                            )
+                        }
 
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (!message.fromLocal) {
-                            // All mesh diagnostics (signature, hops, transport) grouped in one compact
-                            // run.
-                            DiagnosticsRow {
-                                // XEdDSA is only set on verified broadcasts, never DMs — so this never shows on a
-                                // DM.
-                                if (message.xeddsaSigned) {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.ShieldCheck,
-                                        contentDescription = stringResource(Res.string.security_signed_verified),
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.StatusGreen,
-                                    )
-                                }
-                                // The conversation's lock claims public-key encryption; this reply did not have it.
-                                if (message.channelKeyEncrypted) {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.LockOpen,
-                                        contentDescription =
-                                        stringResource(Res.string.security_channel_key_message),
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.StatusYellow,
-                                    )
-                                }
-                                TransportIcon(
-                                    transport = message.transportMechanism,
-                                    viaMqtt = message.viaMqtt,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                // A message heard directly has its signal in the actions sheet.
-                                if (!message.isHeardDirectly) {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.HopCount,
-                                        contentDescription = null,
+                        Row(
+                            modifier = Modifier.padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (!message.fromLocal) {
+                                // All mesh diagnostics (signature, hops, transport) grouped in one compact
+                                // run.
+                                DiagnosticsRow {
+                                    // XEdDSA is only set on verified broadcasts, never DMs — so this never shows on a
+                                    // DM.
+                                    if (message.xeddsaSigned) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.ShieldCheck,
+                                            contentDescription = stringResource(Res.string.security_signed_verified),
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.StatusGreen,
+                                        )
+                                    }
+                                    // The conversation's lock claims public-key encryption; this reply did not have it.
+                                    if (message.channelKeyEncrypted) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.LockOpen,
+                                            contentDescription =
+                                            stringResource(Res.string.security_channel_key_message),
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.StatusYellow,
+                                        )
+                                    }
+                                    TransportIcon(
+                                        transport = message.transportMechanism,
+                                        viaMqtt = message.viaMqtt,
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    Text(
-                                        text = if (message.hopsAway >= 0) message.hopsAway.toString() else "?",
-                                        style = metadataStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    // A message heard directly has its signal in the actions sheet.
+                                    if (!message.isHeardDirectly) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.HopCount,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = if (message.hopsAway >= 0) message.hopsAway.toString() else "?",
+                                            style = metadataStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        if (containsBel) {
-                            Text(text = "\uD83D\uDD14")
-                        }
-                        if (message.filtered) {
-                            Text(
-                                text = stringResource(Res.string.filter_message_label),
-                                style = metadataStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (showsTranslation) {
-                            Text(
-                                text = stringResource(Res.string.message_translated_label),
-                                style = metadataStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (message.fromLocal) {
-                            MessageStatusLabel(
-                                status = message.status ?: MessageStatus.UNKNOWN,
-                                text = stringResource(statusString.second),
-                                metadataStyle = metadataStyle,
-                                isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
-                                onStatusClick = onStatusClick,
-                            )
+                            if (containsBel) {
+                                Text(text = "\uD83D\uDD14")
+                            }
+                            if (message.filtered) {
+                                Text(
+                                    text = stringResource(Res.string.filter_message_label),
+                                    style = metadataStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (showsTranslation) {
+                                Text(
+                                    text = stringResource(Res.string.message_translated_label),
+                                    style = metadataStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (message.fromLocal) {
+                                MessageStatusLabel(
+                                    status = message.status ?: MessageStatus.UNKNOWN,
+                                    text = stringResource(statusString.second),
+                                    metadataStyle = metadataStyle,
+                                    isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
+                                    onStatusClick = onStatusClick,
+                                )
+                            }
                         }
                     }
                 }
@@ -653,15 +658,16 @@ private fun MessageStatusLabel(
     onStatusClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val statusColor = messageStatusColor(status, isWarning = isWarning)
     val colorScheme = MaterialTheme.colorScheme
+    val onBlue = colorScheme.surface == OffgridPalette.Blue
     // The icon carries the color; the words only take one when something went wrong.
     val textColor =
         when {
-            isWarning -> colorScheme.StatusYellowText
+            isWarning -> if (onBlue) OnBlueBubble.Warning else colorScheme.StatusYellowText
             status == MessageStatus.ERROR -> colorScheme.error
             else -> colorScheme.onSurfaceVariant
         }
+    val statusColor = if (onBlue) textColor else messageStatusColor(status, isWarning = isWarning)
     Row(
         modifier =
         modifier

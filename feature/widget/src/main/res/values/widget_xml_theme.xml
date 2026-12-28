@@ -18,11 +18,11 @@
      does not theme: the app palette as GlanceTheme resolves it below API 31 (widgetBackground is secondaryContainer
      shifted in tone), and from API 31 the system colors Glance's own dynamic theme uses. -->
 <resources>
-    <color name="widget_xml_background">#FFE3E4EE</color>
-    <color name="widget_xml_container">#FFD5D6E0</color>
-    <color name="widget_xml_on_background">#FF2C2D3C</color>
-    <color name="widget_xml_on_background_variant">#FF5C5E78</color>
-    <color name="widget_xml_primary">#FF2D8F52</color>
-    <color name="widget_xml_track">#FFDADBE7</color>
+    <color name="widget_xml_background">#FFE4E9FC</color>
+    <color name="widget_xml_container">#FFDDE3FB</color>
+    <color name="widget_xml_on_background">#FF1A2145</color>
+    <color name="widget_xml_on_background_variant">#FF545B80</color>
+    <color name="widget_xml_primary">#FF3B5BDB</color>
+    <color name="widget_xml_track">#FFDFE3F4</color>
     <dimen name="widget_xml_background_radius">16dp</dimen>
 </resources>

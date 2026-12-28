@@ -66,6 +66,7 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.live_update_unread
 import org.meshtastic.core.resources.node_restarting
 import org.meshtastic.core.ui.navigation.icon
+import org.meshtastic.core.ui.theme.OffgridPalette
 import org.meshtastic.core.ui.util.LocalTabReselectGuard
 import org.meshtastic.core.ui.util.LocalTvMode
 import org.meshtastic.core.ui.util.TabReselectGuard
@@ -300,7 +301,9 @@ internal fun NavigationIconContent(
                             scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) +
                                 fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
                         ) {
-                            Badge { Text(lastNonZeroCount.toString()) }
+                            Badge(containerColor = OffgridPalette.Amber, contentColor = OffgridPalette.OnAmber) {
+                                Text(lastNonZeroCount.toString())
+                            }
                         }
                     }
                 },

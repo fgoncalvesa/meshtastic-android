@@ -69,6 +69,7 @@ import org.meshtastic.core.ui.icon.Keep
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.VolumeOff
 import org.meshtastic.core.ui.theme.AppTheme
+import org.meshtastic.core.ui.theme.OffgridPalette
 import org.meshtastic.proto.ChannelSet
 
 @Suppress("LongMethod")
@@ -247,11 +248,11 @@ private fun ChatMetadata(contact: Contact, modifier: Modifier = Modifier) {
             Text(
                 text = text,
                 modifier =
-                Modifier.background(MaterialTheme.colorScheme.primary, shape = CircleShape)
+                Modifier.background(OffgridPalette.Amber, shape = CircleShape)
                     .defaultMinSize(minWidth = 20.dp)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = OffgridPalette.OnAmber,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
             )
