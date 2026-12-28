@@ -22,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.meshtastic.core.common.state.HiddenFeaturesUnlock
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bonding_failed_retry
 import org.meshtastic.core.testing.ble.FakeBleDevice
@@ -77,6 +78,7 @@ class AndroidScannerViewModelBondingTest {
                 launchOptions = harness.launchOptions,
                 bleScanner = harness.bleScanner,
                 stringResolver = FakeStringResolver(),
+                hiddenFeaturesUnlock = HiddenFeaturesUnlock(),
             )
     }
 

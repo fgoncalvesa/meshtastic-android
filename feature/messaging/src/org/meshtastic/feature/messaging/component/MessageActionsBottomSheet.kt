@@ -69,8 +69,11 @@ import org.meshtastic.core.resources.security_signed_verified
 import org.meshtastic.core.resources.select
 import org.meshtastic.core.resources.show_original
 import org.meshtastic.core.resources.show_translation
+import org.meshtastic.core.resources.signal
 import org.meshtastic.core.resources.timestamp
 import org.meshtastic.core.resources.translate
+import org.meshtastic.core.ui.component.Rssi
+import org.meshtastic.core.ui.component.Snr
 import org.meshtastic.core.ui.icon.AddReaction
 import org.meshtastic.core.ui.icon.Copy
 import org.meshtastic.core.ui.icon.Dangerous
@@ -84,6 +87,7 @@ import org.meshtastic.core.ui.icon.More
 import org.meshtastic.core.ui.icon.Reply
 import org.meshtastic.core.ui.icon.SelectAll
 import org.meshtastic.core.ui.icon.ShieldCheck
+import org.meshtastic.core.ui.icon.Snr
 import org.meshtastic.core.ui.icon.Translate
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.proto.MeshPacket
@@ -105,6 +109,9 @@ fun MessageActionsContent(
     status: MessageStatus? = null,
     timestamp: String? = null,
     relay: String? = null,
+    /** Signal of a message this radio heard directly; null when it came over hops or the internet. */
+    snr: Float? = null,
+    rssi: Int? = null,
     xeddsaSigned: Boolean = false,
     channelKeyEncrypted: Boolean = false,
     ackProofStatus: Int = 0,
@@ -166,6 +173,8 @@ fun MessageActionsContent(
                 leadingContent = { Icon(MeshtasticIcons.History, contentDescription = null) },
             )
         }
+
+        SignalListItem(snr = snr, rssi = rssi)
 
         if (relay != null) {
             ListItem(
@@ -283,6 +292,21 @@ private fun AckProofListItem(ackProofStatus: Int) {
         content = { Text(stringResource(headline)) },
         supportingContent = { Text(stringResource(supporting)) },
         leadingContent = { Icon(icon, contentDescription = null, tint = tint) },
+    )
+}
+
+@Composable
+private fun SignalListItem(snr: Float?, rssi: Int?) {
+    if (snr == null && rssi == null) return
+    ListItem(
+        content = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Snr(snr)
+                Rssi(rssi)
+            }
+        },
+        overlineContent = { Text(stringResource(Res.string.signal)) },
+        leadingContent = { Icon(MeshtasticIcons.Snr, contentDescription = null) },
     )
 }
 

@@ -111,10 +111,10 @@ import org.meshtastic.core.resources.low_battery_title
 import org.meshtastic.core.resources.mark_as_read
 import org.meshtastic.core.resources.mesh_beacon_notification_body
 import org.meshtastic.core.resources.mesh_beacon_notification_title
-import org.meshtastic.core.resources.meshtastic_app_name
 import org.meshtastic.core.resources.new_nodes_seen_count
 import org.meshtastic.core.resources.no_local_stats
 import org.meshtastic.core.resources.notification_reaction_to
+import org.meshtastic.core.resources.offgrid_chat
 import org.meshtastic.core.resources.powered
 import org.meshtastic.core.resources.reconnecting
 import org.meshtastic.core.resources.reply
@@ -551,7 +551,7 @@ internal constructor(
             snapshot.activeOperations.notificationTitleResource()?.let { strings.string(it) }
                 ?: when (snapshot.state) {
                     is ConnectionState.Connected ->
-                        strings.string(Res.string.meshtastic_app_name) + ": " + strings.string(Res.string.connected)
+                        strings.string(Res.string.offgrid_chat) + ": " + strings.string(Res.string.connected)
 
                     ConnectionState.Disconnected -> strings.string(Res.string.disconnected)
 
@@ -734,7 +734,7 @@ internal constructor(
                 null
             }
         }
-        val appName = strings.string(Res.string.meshtastic_app_name)
+        val appName = strings.string(Res.string.offgrid_chat)
 
         val summary =
             NotificationSpec(

@@ -98,7 +98,7 @@ class NodeListViewModel(
     val nodeListDensity: StateFlow<NodeListDensity> =
         nodeFilterPreferences.nodeListDensity
             .map { name -> NodeListDensity.fromName(name) }
-            .stateInWhileSubscribed(initialValue = NodeListDensity.COMPLETE)
+            .stateInWhileSubscribed(initialValue = NodeListDensity.SIMPLE)
 
     val shouldShowPower = nodeFilterPreferences.shouldShowPower
     val shouldShowLastHeard = nodeFilterPreferences.shouldShowLastHeard

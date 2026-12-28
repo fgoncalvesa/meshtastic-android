@@ -47,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +86,7 @@ import org.meshtastic.core.resources.bluetooth_permission_rationale_pre31
 import org.meshtastic.core.resources.bonding_failed_permissions
 import org.meshtastic.core.resources.close
 import org.meshtastic.core.resources.connections
+import org.meshtastic.core.resources.demo_mode
 import org.meshtastic.core.resources.firmware_event_ended_banner
 import org.meshtastic.core.resources.firmware_event_ended_button
 import org.meshtastic.core.resources.firmware_recovery_banner
@@ -103,10 +105,12 @@ import org.meshtastic.core.resources.open_bluetooth_settings
 import org.meshtastic.core.resources.open_location_settings
 import org.meshtastic.core.resources.open_settings
 import org.meshtastic.core.resources.open_wifi_settings
+import org.meshtastic.core.resources.radio_needed
 import org.meshtastic.core.resources.radio_setup_edit_title
 import org.meshtastic.core.resources.set_your_region
 import org.meshtastic.core.resources.transmit_disabled
 import org.meshtastic.core.resources.transmit_disabled_summary
+import org.meshtastic.core.resources.try_demo_radio
 import org.meshtastic.core.resources.unknown_device
 import org.meshtastic.core.resources.wifi_unavailable
 import org.meshtastic.core.ui.component.AdaptiveTwoPane
@@ -585,7 +589,12 @@ fun ConnectionsScreen(
                                     onClickConnect = scanModel::connect,
                                 )
 
-                            else -> NoDeviceContent()
+                            else -> {
+                                val demoName = stringResource(Res.string.demo_mode)
+                                NoDeviceContent(
+                                    onTryDemo = { scanModel.connectToDemo(demoName) }.takeIf { scanModel.offersDemo },
+                                )
+                            }
                         }
                     }
                 }
@@ -1068,7 +1077,7 @@ private fun ConnectingDeviceContent(
 
 /** Body for the NO_DEVICE state — sits inside the shared outer Card in [ConnectionsScreen]. */
 @Composable
-private fun NoDeviceContent() {
+private fun NoDeviceContent(onTryDemo: (() -> Unit)?) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.Center,
@@ -1085,8 +1094,18 @@ private fun NoDeviceContent() {
             modifier = Modifier.padding(top = 16.dp),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Text(
+            text = stringResource(Res.string.radio_needed),
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (onTryDemo != null) {
+            TextButton(onClick = onTryDemo) { Text(stringResource(Res.string.try_demo_radio)) }
+        }
     }
 }
 

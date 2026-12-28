@@ -68,6 +68,9 @@ object Basemaps {
 
     val default: Basemap = Liberty
 
+    /** What to draw for [chosen]: the default street map turns dark with the app, any other choice stays as picked. */
+    fun forTheme(chosen: Basemap, dark: Boolean): Basemap = if (chosen == default && dark) Dark else chosen
+
     fun byId(id: String?): Basemap = all.firstOrNull { it.id == id } ?: default
 }
 

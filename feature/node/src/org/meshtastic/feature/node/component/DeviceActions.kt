@@ -18,46 +18,26 @@ package org.meshtastic.feature.node.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconToggleButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.Node
-import org.meshtastic.core.model.isLicensedLocal
-import org.meshtastic.core.model.showsDirectMessageAction
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.actions
-import org.meshtastic.core.resources.direct_message
-import org.meshtastic.core.resources.favorite
 import org.meshtastic.core.resources.ignore
 import org.meshtastic.core.resources.live_update_track_in
 import org.meshtastic.core.resources.mute_notifications
+import org.meshtastic.core.resources.node_manage
 import org.meshtastic.core.resources.remove
-import org.meshtastic.core.resources.share_contact
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.component.SwitchListItem
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.DoDisturb
-import org.meshtastic.core.ui.icon.Favorite
 import org.meshtastic.core.ui.icon.MeshtasticIcons
-import org.meshtastic.core.ui.icon.Message
-import org.meshtastic.core.ui.icon.NotFavorite
 import org.meshtastic.core.ui.icon.Notifications
-import org.meshtastic.core.ui.icon.QrCode2
 import org.meshtastic.core.ui.icon.VolumeOff
 import org.meshtastic.core.ui.icon.VolumeUp
 import org.meshtastic.feature.node.model.LogsType
@@ -78,29 +58,24 @@ fun DeviceActions(
     isLocal: Boolean = false,
     hasConversation: Boolean = false,
     airQualityHistory: List<Telemetry> = emptyList(),
-    trackedInLiveUpdate: Boolean? = null,
     canRequestNeighborInfo: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionCard(title = Res.string.actions) {
-            PrimaryActionsRow(
-                node = node,
-                ourNode = ourNode,
-                isLocal = isLocal,
-                hasConversation = hasConversation,
-                onAction = onAction,
-            )
-
-            if (!isLocal) {
-                SectionDivider(Modifier.padding(vertical = 8.dp))
-                ManagementActions(
-                    node = node,
-                    canMute = canMuteFrom(ourNode),
-                    trackedInLiveUpdate = trackedInLiveUpdate,
-                    onAction = onAction,
-                )
-            }
-        }
+        NodeQuickActions(
+            node = node,
+            ourNode = ourNode,
+            isLocal = isLocal,
+            hasConversation = hasConversation,
+            hasPositionLog = LogsType.POSITIONS in availableLogs,
+            onAction = onAction,
+        )
+        NodeSummarySection(
+            node = node,
+            ourNode = ourNode,
+            displayUnits = displayUnits,
+            isFahrenheit = isFahrenheit,
+            isLocal = isLocal,
+        )
 
         TelemetricActionsSection(
             node = node,
@@ -118,62 +93,22 @@ fun DeviceActions(
     }
 }
 
+/** Muting, ignoring and removing a node, kept at the end of the page because they are rarely needed. */
 @Composable
-private fun PrimaryActionsRow(
+fun NodeManagementSection(
     node: Node,
     ourNode: Node?,
-    isLocal: Boolean,
-    hasConversation: Boolean,
+    trackedInLiveUpdate: Boolean?,
     onAction: (NodeDetailAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    // Hidden for a node our radio would refuse to send to: unmessagable, or no public key on file unless we are
-    // licensed. An existing thread keeps it visible so a conversation is never stranded.
-    val showMessageAction =
-        !isLocal &&
-            node.showsDirectMessageAction(hasConversation = hasConversation, localIsLicensed = ourNode.isLicensedLocal)
-    Row(
-        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showMessageAction) {
-            Button(
-                onClick = { onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.DirectMessage(node))) },
-                modifier = Modifier.weight(1f),
-                colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Icon(MeshtasticIcons.Message, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.direct_message))
-            }
-        }
-
-        OutlinedButton(
-            onClick = { onAction(NodeDetailAction.ShareContact) },
-            modifier = if (showMessageAction) Modifier else Modifier.weight(1f),
-        ) {
-            Icon(MeshtasticIcons.QrCode2, contentDescription = null)
-            if (!showMessageAction) {
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.share_contact))
-            }
-        }
-
-        if (!isLocal) {
-            OutlinedIconToggleButton(
-                checked = node.isFavorite,
-                onCheckedChange = { onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.Favorite(node))) },
-            ) {
-                Icon(
-                    imageVector = if (node.isFavorite) MeshtasticIcons.Favorite else MeshtasticIcons.NotFavorite,
-                    contentDescription = stringResource(Res.string.favorite),
-                )
-            }
-        }
+    SectionCard(title = Res.string.node_manage, modifier = modifier) {
+        ManagementActions(
+            node = node,
+            canMute = canMuteFrom(ourNode),
+            trackedInLiveUpdate = trackedInLiveUpdate,
+            onAction = onAction,
+        )
     }
 }
 

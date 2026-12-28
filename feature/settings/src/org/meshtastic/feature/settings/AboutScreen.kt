@@ -54,9 +54,11 @@ import org.meshtastic.core.resources.documentation
 import org.meshtastic.core.resources.github_repository
 import org.meshtastic.core.resources.license
 import org.meshtastic.core.resources.license_notice
+import org.meshtastic.core.resources.modified_app_notice
 import org.meshtastic.core.resources.need_hardware
 import org.meshtastic.core.resources.need_hardware_description
 import org.meshtastic.core.resources.project_information
+import org.meshtastic.core.resources.trademark_notice
 import org.meshtastic.core.resources.website
 import org.meshtastic.core.resources.what_is_meshtastic
 import org.meshtastic.core.resources.what_is_meshtastic_description
@@ -228,20 +230,21 @@ private fun CopyrightFooter(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = stringResource(Res.string.copyright_notice),
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+        listOf(
+            Res.string.modified_app_notice,
+            Res.string.copyright_notice,
+            Res.string.license_notice,
+            Res.string.trademark_notice,
         )
-        Text(
-            text = stringResource(Res.string.license_notice),
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+            .forEach { notice ->
+                Text(
+                    text = stringResource(notice),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
     }
 }
 

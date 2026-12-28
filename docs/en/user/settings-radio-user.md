@@ -2,7 +2,7 @@
 title: Settings — Radio & User
 parent: User Guide
 nav_order: 7
-last_updated: 2026-12-18
+last_updated: 2026-12-28
 description: Configure your node hardware, LoRa presets, user profile, position sharing, power management, and security.
 aliases:
   - settings
@@ -17,9 +17,12 @@ Configure your node's user identity, region and LoRa parameters, position and po
 
 ## How these screens work
 
-Everything here is on the **Settings** screen. **User**, **LoRa**, **Channels** and **Security** are
-listed there directly, under **Configuration**. **Device**, **Position**, **Power**, **Network**,
-**Display** and **Bluetooth** are one level down, under **Settings → Device configuration**.
+The **Settings** screen has four parts. **Your radio** holds what most people set: **Name and icon**
+(the user profile), **Channels**, and **Region and range** (the LoRa settings). **This app** holds this
+phone's own settings, such as notifications, theme and units. **Help** comes next, and **Advanced** is at
+the end, with **Security**, **Device configuration**, **Module configuration**, maintenance and backups.
+**Device**, **Position**, **Power**, **Network**, **Display** and **Bluetooth** are one level down, under
+**Settings → Device configuration**.
 **Network** appears only on nodes with Wi-Fi or Ethernet, and **Bluetooth** only on nodes with Bluetooth.
 
 The **Search settings** field at the top of the **Settings** screen finds a setting by its name, its
@@ -43,7 +46,7 @@ Settings use standard preference controls — dropdowns, toggles, and sliders:
 
 ### User Profile
 
-On **Settings → User**. The screen also shows the read-only **Node ID** and **Hardware model**.
+On **Settings → Name and icon**. The screen also shows the read-only **Node ID** and **Hardware model**.
 
 | Setting | Description | Default |
 |---------|-------------|---------|
@@ -82,7 +85,7 @@ On **Settings → Device configuration → Device**. These settings set the node
 
 ## LoRa Config
 
-On **Settings → LoRa**. These settings decide where and how the node transmits. Region, preset and the manual modem settings are on the **Options** card. The rest are on **Advanced**.
+On **Settings → Region and range**. These settings decide where and how the node transmits. Region, preset and the manual modem settings are on the **Options** card. The rest are on **Advanced**.
 
 > ⚠️ **Important:** Operating without the correct region may violate local radio regulations. See the [region configuration guide](https://meshtastic.org/docs/getting-started/initial-config) on meshtastic.org for details.
 

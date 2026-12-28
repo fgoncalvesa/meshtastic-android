@@ -2,7 +2,7 @@
 title: Nodes
 parent: User Guide
 nav_order: 4
-last_updated: 2026-12-25
+last_updated: 2026-12-28
 description: Browse, filter, and sort mesh nodes — view details, signal quality, roles, and quick actions.
 aliases:
   - node-list
@@ -30,7 +30,7 @@ The node list shows every node your node has heard, including:
 
 ### Choosing what the list shows
 
-The list has two densities, set at **Settings → Node Layout**. **Complete** shows every field a node has reported and hides the ones it hasn't. **Compact** fits more nodes on screen and lets you pick the fields yourself — **Power**, **Last Heard Time**, **Relative Last Heard Time**, **Distance and Bearing**, **Hops Away**, **Signal (Direct Only)**, **Channel**, and **Device & Role**. The **Environment Metrics** toggle applies to both densities. A preview above the toggles shows the effect before you leave the screen.
+The list has three layouts, set at **Settings → Node Layout**. **Simple**, the default, shows the name, when the node was last heard, how far away it is, its signal in words and its battery. **Complete** shows every field a node has reported and hides the ones it hasn't. **Compact** fits more nodes on screen and lets you pick the fields yourself — **Power**, **Last Heard Time**, **Relative Last Heard Time**, **Distance and Bearing**, **Hops Away**, **Signal (Direct Only)**, **Channel**, and **Device & Role**. The **Environment Metrics** toggle applies to Complete and Compact. A preview above the toggles shows the effect before you leave the screen.
 
 ### Node Status indicators
 
@@ -216,7 +216,11 @@ Tapping a node opens the detail view with comprehensive information. See [Node M
 
 Signal quality is rated against your radio's demodulation floor: its modem preset's, or its spreading factor's on custom LoRa settings. The same SNR can be good on a long-range preset and poor on a faster one. Traceroute and neighbor-info SNR colors use that floor too. RSSI text has its own strength colors; it affects the quality rating only when a noise-floor reading is also available.
 
-The Details card carries the node's short name, role, status message, IDs, last heard time, hops away, uptime, SNR and RSSI, the transport it was last heard over, its **Security** state, and its public key:
+The page starts with the everyday things: buttons to message the node, see it on a map, mark it as a favorite or share it, then when it was last heard, its signal in words, battery, distance, weather and security. A line is left out when the node has not reported it. **On map** appears once the app has logged a position for the node.
+
+**History and tests** lists what the node has reported so far. Tap **Show everything you can ask for** to request something it has not sent yet, such as a traceroute. **Mute, ignore or remove** is at the end of the page.
+
+Tap **Technical details** to open the card with the node's short name, role, status message, IDs, last heard time, hops away, uptime, SNR and RSSI, the transport it was last heard over, its **Security** state, and its public key:
 
 ![Node detail section](../../assets/screenshots/nodes_detail_section.png)
 

@@ -17,12 +17,14 @@
 package org.meshtastic.feature.map.maplibre.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -37,14 +39,20 @@ import org.meshtastic.feature.map.maplibre.style.Basemap
 import org.meshtastic.feature.map.maplibre.style.Basemaps
 import org.meshtastic.feature.map.tiles.BasemapViewModel
 
-/** The basemap in use, everything selectable, and how to change it. */
+/**
+ * The basemap to draw, everything selectable, and how to change it. [current] differs from the menu's [selected] only
+ * while the default map is drawn dark, see [Basemaps.forTheme].
+ */
 @Stable
 internal class BasemapSelection(
     val current: Basemap,
+    val selected: Basemap,
     val builtIns: List<Basemap>,
     val customs: List<Basemap>,
     val onSelect: (Basemap) -> Unit,
 )
+
+private const val DARK_SURFACE_LUMINANCE = 0.5f
 
 /**
  * Resolves the active basemap from the built-in list plus any [customs] the host supplies.
@@ -73,12 +81,15 @@ internal fun rememberBasemapSelection(
 ): BasemapSelection? {
     val prefs = viewModel.selection.collectAsStateWithLifecycle().value ?: return null
 
-    val current =
+    // Read from the theme in use, because the app can be dark while the system is not.
+    val dark = MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE
+    val selected =
         customs.firstOrNull { it.id == prefs.customTileProviderId }
             ?: Basemaps.all.getOrElse(prefs.styleIndex) { Basemaps.default }
 
     return BasemapSelection(
-        current = current,
+        current = Basemaps.forTheme(selected, dark),
+        selected = selected,
         builtIns = Basemaps.all,
         customs = customs,
         onSelect = { chosen ->
@@ -112,7 +123,7 @@ internal fun BasemapButton(selection: BasemapSelection, extra: @Composable () ->
             onDismissRequest = { expanded = false },
             // The user's own sources read as a separate list from the ones we ship.
             groups = listOf(selection.builtIns.toChoices(), selection.customs.toChoices()),
-            selectedId = selection.current.id,
+            selectedId = selection.selected.id,
             onSelect = { choice -> selection.byId(choice.id)?.let(selection.onSelect) },
             trailingContent = extra,
         )

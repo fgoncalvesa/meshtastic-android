@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.meshtastic.core.ble.BluetoothRepository
+import org.meshtastic.core.common.state.HiddenFeaturesUnlock
 import org.meshtastic.core.common.state.LaunchOptions
 import org.meshtastic.core.model.util.anonymize
 import org.meshtastic.core.network.repository.NetworkRepository
@@ -67,6 +68,7 @@ class AndroidScannerViewModel(
     launchOptions: LaunchOptions,
     bleScanner: org.meshtastic.core.ble.BleScanner,
     private val stringResolver: StringResolver,
+    hiddenFeaturesUnlock: HiddenFeaturesUnlock,
 ) : ScannerViewModel(
     serviceRepository,
     radioController,
@@ -82,6 +84,7 @@ class AndroidScannerViewModel(
     bleScanner,
     bluetoothSupportedProvider = { bluetoothRepository.isSupported },
     usbSupportedProvider = { usbRepository.isSupported },
+    unlockDemoMode = hiddenFeaturesUnlock::unlockDemoMode,
 ) {
     override fun requestBonding(entry: DeviceListEntry.Ble, pin: String?) {
         Logger.i { "Starting bonding for ${entry.device.address.anonymize}" }

@@ -16,17 +16,18 @@
  */
 package org.meshtastic.feature.messaging.component
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.common.util.nowMillis
@@ -35,7 +36,6 @@ import org.meshtastic.core.model.MessageStatus
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.ui.component.preview.NodePreviewParameterProvider
 import org.meshtastic.core.ui.theme.AppTheme
-import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.proto.Routing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,21 +83,18 @@ class MessageItemTest {
     }
 
     @Test
-    fun directMessageWithoutSnrDoesNotFabricateAZeroReading() = runComposeUiTest {
-        // Before DataPacket/Message.snr became nullable, an absent SNR narrowed to 0f on the way through the mapper
-        // and this row rendered "SNR 0.00 dB" — a measurement the radio never took.
+    fun signalIsLeftOutOfTheBubble() = runComposeUiTest {
         val testNode = NodePreviewParameterProvider().minnieMouse
-        val message = directMessage(node = testNode, snr = null)
 
         setContent {
             MessageItem(
-                message = message,
+                message = directMessage(node = testNode, snr = 0f),
                 node = testNode,
                 selected = false,
                 onClick = {},
                 onLongClick = {},
                 onStatusClick = {},
-                ourNode = testNode,
+                ourNode = NodePreviewParameterProvider().mickeyMouse,
             )
         }
 
@@ -105,24 +102,37 @@ class MessageItemTest {
     }
 
     @Test
-    fun directMessageWithZeroSnrShowsTheReading() = runComposeUiTest {
-        // The other half: 0 dB is a real, strong reading and must still render.
-        val testNode = NodePreviewParameterProvider().minnieMouse
-        val message = directMessage(node = testNode, snr = 0f)
+    fun actionsSheetWithoutSnrDoesNotFabricateAZeroReading() = runComposeUiTest {
+        // Before DataPacket/Message.snr became nullable, an absent SNR narrowed to 0f on the way through the mapper
+        // and showed "SNR 0.00 dB" — a measurement the radio never took.
+        setContent { ActionsSheet(snr = null, rssi = -90) }
 
-        setContent {
-            MessageItem(
-                message = message,
-                node = testNode,
-                selected = false,
-                onClick = {},
-                onLongClick = {},
-                onStatusClick = {},
-                ourNode = testNode,
-            )
-        }
+        onNodeWithText("SNR 0.00 dB", useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithText("RSSI", substring = true, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun actionsSheetWithZeroSnrShowsTheReading() = runComposeUiTest {
+        // The other half: 0 dB is a real, strong reading and must still render.
+        setContent { ActionsSheet(snr = 0f, rssi = -90) }
 
         onNodeWithText("SNR 0.00 dB", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Composable
+    private fun ActionsSheet(snr: Float?, rssi: Int?) {
+        MessageActionsContent(
+            quickEmojis = emptyList(),
+            onReply = {},
+            onReact = {},
+            onMoreReactions = {},
+            onCopy = {},
+            onSelect = {},
+            onDelete = {},
+            onStatus = {},
+            snr = snr,
+            rssi = rssi,
+        )
     }
 
     private fun directMessage(node: Node, snr: Float?) = Message(
@@ -292,11 +302,9 @@ class MessageItemTest {
                 status = MessageStatus.ERROR,
                 routingError = Routing.Error.MAX_RETRANSMIT.value,
             )
-        var warningColor = Color.Unspecified
 
         setContent {
             AppTheme {
-                warningColor = MaterialTheme.colorScheme.StatusYellow
                 MessageItem(
                     message = message,
                     node = testNode,
@@ -308,7 +316,32 @@ class MessageItemTest {
         }
 
         onNodeWithTag(MESSAGE_STATUS_LABEL_TEST_TAG, useUnmergedTree = true)
-            .assert(SemanticsMatcher.expectValue(MessageStatusColorKey, warningColor))
+            .assert(SemanticsMatcher.expectValue(MessageStatusColorKey, OnBlueBubble.Warning))
+    }
+
+    @Test
+    fun longPressOnTheStatus_opensReactionsNotDetails() = runComposeUiTest {
+        val testNode = NodePreviewParameterProvider().mickeyMouse
+        var reactionsOpen = false
+        var statusClicks = 0
+
+        setContent {
+            AppTheme {
+                MessageItem(
+                    message = localMessage(node = testNode, status = MessageStatus.DELIVERED),
+                    node = testNode,
+                    selected = false,
+                    onQuickReactionsOpenChange = { reactionsOpen = it },
+                    onStatusClick = { statusClicks++ },
+                    ourNode = testNode,
+                )
+            }
+        }
+
+        onNodeWithTag(MESSAGE_STATUS_LABEL_TEST_TAG, useUnmergedTree = true).performTouchInput { longClick() }
+
+        assertEquals(true, reactionsOpen)
+        assertEquals(0, statusClicks)
     }
 
     @Test

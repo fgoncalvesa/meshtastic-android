@@ -140,12 +140,17 @@ object SettingsSearchCatalog {
 
     /** The settings destinations themselves, so a query for a screen's own name finds it. */
     private fun screenEntries(): List<SettingsSearchEntry> = (
-        ConfigRoute.entries.map {
-            it.title to it.route
-        } + ModuleRoute.entries.map { it.title to it.route }
+        ConfigRoute.entries.map { Triple(it.title, it.route, it.searchKeywords) } +
+            ModuleRoute.entries.map { Triple(it.title, it.route, null) }
         )
-        .map { (title, route) ->
-            SettingsSearchEntry(title = title, description = null, route = route, screenTitle = title)
+        .map { (title, route, keywords) ->
+            SettingsSearchEntry(
+                title = title,
+                description = null,
+                route = route,
+                screenTitle = title,
+                keywords = keywords,
+            )
         }
 
     /** App-level settings, which have no schema behind them and so are listed by hand. */

@@ -28,7 +28,7 @@ import org.meshtastic.core.ui.theme.DiscoveryMapColors
  */
 internal object MapColors {
     /** Cluster bubbles and traceroute hop markers. */
-    val Slate = Color(0xFF2C2D3C)
+    val Slate = Color(0xFF25348F)
 
     /** Geofence zones and the currently selected track point — carried over from the OSMdroid map. */
     val Highlight = Color(0xFFFF8C00)

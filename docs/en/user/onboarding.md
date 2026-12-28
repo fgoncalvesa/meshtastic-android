@@ -2,7 +2,7 @@
 title: Getting Started
 parent: User Guide
 nav_order: 1
-last_updated: 2026-12-18
+last_updated: 2026-12-28
 description: First-launch setup — permissions, onboarding flow, and next steps after connecting your node.
 aliases:
   - first-launch
@@ -20,7 +20,7 @@ When you open the app for the first time, the app guides you through an introduc
 
 ### Welcome Screen
 
-The welcome screen introduces Meshtastic with three feature rows:
+The welcome screen says that you need a Meshtastic radio, then introduces Meshtastic with three feature rows:
 
 | | |
 |---|---|
@@ -31,6 +31,10 @@ The welcome screen introduces Meshtastic with three feature rows:
 Tap **Get started** to proceed through the setup flow.
 
 ![Welcome screen](../../assets/screenshots/onboarding_welcome.png)
+
+### No radio yet?
+
+On the **Connect** screen, while no device is selected, tap **No radio yet? Try the demo** to look around with a simulated radio. Nothing is sent over the air. To stop, disconnect from **Demo Mode** on the same screen.
 
 ## Permissions
 

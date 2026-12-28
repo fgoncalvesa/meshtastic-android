@@ -131,7 +131,7 @@ private const val SKIP_CONNECT_CONFIRM_ARG = "--skip-connect-confirm"
 private const val SKIP_ONBOARDING_ARG = "--skip-onboarding"
 
 /** The window title, and the title the Linux tray item reports to its host. */
-internal const val APP_WINDOW_TITLE = "Meshtastic Desktop"
+internal const val APP_WINDOW_TITLE = "Offgrid Chat"
 
 /**
  * Loads an SVG from JVM classpath resources and returns a [Painter].

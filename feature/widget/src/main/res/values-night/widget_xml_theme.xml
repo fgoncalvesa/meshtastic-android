@@ -15,10 +15,10 @@
   ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   -->
 <resources>
-    <color name="widget_xml_background">#FF272839</color>
-    <color name="widget_xml_container">#FF3D3E50</color>
-    <color name="widget_xml_on_background">#FFECEDF3</color>
-    <color name="widget_xml_on_background_variant">#FFBDBFCF</color>
-    <color name="widget_xml_primary">#FF67EA94</color>
-    <color name="widget_xml_track">#FF444660</color>
+    <color name="widget_xml_background">#FF2A377C</color>
+    <color name="widget_xml_container">#FF34438F</color>
+    <color name="widget_xml_on_background">#FFECEFFC</color>
+    <color name="widget_xml_on_background_variant">#FFB9C0E2</color>
+    <color name="widget_xml_primary">#FFA9B8FF</color>
+    <color name="widget_xml_track">#FF343D73</color>
 </resources>

@@ -81,6 +81,7 @@ import org.meshtastic.core.resources.radio_setup_beacons_settings
 import org.meshtastic.core.resources.radio_setup_beacons_waiting
 import org.meshtastic.core.resources.radio_setup_done_body
 import org.meshtastic.core.resources.radio_setup_done_headline
+import org.meshtastic.core.resources.radio_setup_first_step
 import org.meshtastic.core.resources.radio_setup_intro_body
 import org.meshtastic.core.resources.radio_setup_intro_headline
 import org.meshtastic.core.resources.radio_setup_name_body
@@ -485,6 +486,10 @@ internal fun DonePage(
                 }
             }
         }
+        Text(
+            text = stringResource(Res.string.radio_setup_first_step),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 

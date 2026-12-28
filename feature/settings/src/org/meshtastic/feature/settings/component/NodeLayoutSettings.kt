@@ -56,8 +56,11 @@ import org.meshtastic.core.resources.node_layout_preview
 import org.meshtastic.core.resources.node_layout_relative_last_heard
 import org.meshtastic.core.resources.node_layout_section_title
 import org.meshtastic.core.resources.node_layout_signal_direct_only
+import org.meshtastic.core.resources.node_layout_simple
+import org.meshtastic.core.resources.node_layout_simple_description
 import org.meshtastic.core.ui.component.NodeItem
 import org.meshtastic.core.ui.component.NodeItemCompact
+import org.meshtastic.core.ui.component.NodeItemSimple
 import org.meshtastic.core.ui.component.SwitchPreference
 import org.meshtastic.feature.settings.NodeListSettingsState
 import org.meshtastic.proto.Config
@@ -93,6 +96,7 @@ fun NodeLayoutSettings(
             NodeListDensity.entries.forEachIndexed { index, option ->
                 val label =
                     when (option) {
+                        NodeListDensity.SIMPLE -> stringResource(Res.string.node_layout_simple)
                         NodeListDensity.COMPLETE -> stringResource(Res.string.node_layout_complete)
                         NodeListDensity.COMPACT -> stringResource(Res.string.node_layout_compact)
                     }
@@ -118,6 +122,13 @@ fun NodeLayoutSettings(
 
         Box(modifier = Modifier.animateContentSize().padding(bottom = 8.dp)) {
             when (state.density) {
+                NodeListDensity.SIMPLE ->
+                    NodeItemSimple(
+                        thisNode = localNode,
+                        thatNode = previewNode,
+                        distanceUnits = MeasurementSystem.METRIC,
+                    )
+
                 NodeListDensity.COMPLETE ->
                     NodeItem(
                         thisNode = localNode,
@@ -149,7 +160,17 @@ fun NodeLayoutSettings(
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Shared toggle — applies to both layouts
+        if (state.density == NodeListDensity.SIMPLE) {
+            Text(
+                text = stringResource(Res.string.node_layout_simple_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            return@ExpressiveSection
+        }
+
+        // Shared toggle — applies to the complete and compact layouts
         SwitchPreference(
             title = stringResource(Res.string.node_layout_log_icons),
             checked = state.showTelemetry,

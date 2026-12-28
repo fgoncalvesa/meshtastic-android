@@ -34,7 +34,17 @@ class HiddenFeaturesUnlock {
     private val _unlocked = MutableStateFlow(false)
     val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
 
+    private val _demoMode = MutableStateFlow(false)
+
+    /** Demo Mode on its own: also opened from the Connect screen, without revealing the other hidden features. */
+    val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
+
     fun unlock() {
         _unlocked.value = true
+        _demoMode.value = true
+    }
+
+    fun unlockDemoMode() {
+        _demoMode.value = true
     }
 }

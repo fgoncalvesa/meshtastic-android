@@ -941,6 +941,20 @@ class ScannerViewModelTest : ScannerViewModelTestFixture() {
         assertEquals(false, viewModel.bleAutoScan.value)
     }
 
+    @Test
+    fun `trying the demo opens its gate before connecting`() = runTest {
+        var unlocked = 0
+        val subject = harness.buildBase(unlockDemoMode = { unlocked++ })
+
+        assertEquals(true, subject.offersDemo)
+        subject.connectToDemo("Demo Mode")
+
+        assertEquals(1, unlocked)
+        harness.clearViewModel(subject)
+    }
+
+    @Test fun `the demo is not offered where there is none`() = runTest { assertEquals(false, viewModel.offersDemo) }
+
     // ── onSelected stops active scan before connection setup ────────────────────────────────
 
     @Test

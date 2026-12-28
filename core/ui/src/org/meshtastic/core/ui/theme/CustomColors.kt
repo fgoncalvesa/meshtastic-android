@@ -23,9 +23,20 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-// ─── Brand Colors (Design Standards v1.3) ───
-val MeshtasticGreen = Color(0xFF67EA94) // Green 500 — Brand Accent
-val MeshtasticAlt = Color(0xFF2C2D3C) // Neutral 800 — Brand Primary
+/** The Offgrid Chat colors, taken from the app icon. */
+object OffgridPalette {
+    val DeepBlue = Color(0xFF25348F)
+    val Blue = Color(0xFF3B5BDB)
+    val Sky = Color(0xFFA9B8FF)
+    val Paper = Color(0xFFF6F7FD)
+    val Amber = Color(0xFFFFB224)
+
+    /** Text on [Amber]. */
+    val OnAmber = Color(0xFF2B1C00)
+
+    /** [Blue], darkened just enough to read as small text on every light container. */
+    val BlueText = Color(0xFF2F4AC0)
+}
 
 // ─── Neutral Scale ───
 object NeutralPalette {
@@ -114,24 +125,30 @@ object SemanticColors {
 }
 
 /**
- * The Link colour: Blue 800 on a light surface and Blue 300 on a dark one, the tones nearest the standards' Blue 600
- * and Blue 400 that hold 4.5:1 on every surface a link sits on here, node-tinted message cards included. Follows the
- * active scheme's surface rather than the system, so a theme picked in the app is respected.
+ * The Link colour: deep blue on a light surface and Blue 300 on a dark one, which hold 4.5:1 on every surface a link
+ * sits on here, node-tinted message cards included. On a solid blue surface neither does, so an underlined link keeps
+ * the text color there. Follows the active scheme's surface rather than the system, so a theme picked in the app is
+ * respected.
  */
 val ColorScheme.link: Color
-    get() = if (surface.luminance() < DARK_SURFACE_LUMINANCE) BluePalette.B300 else BluePalette.B800
+    get() =
+        when {
+            surface == OffgridPalette.Blue -> onSurface
+            surface.luminance() < DARK_SURFACE_LUMINANCE -> BluePalette.B300
+            else -> OffgridPalette.DeepBlue
+        }
 
 /**
- * [ColorScheme.primary] as a text color. The brand scheme's light primary, Green 700, is under 4.5:1 on every light
- * surface, so text takes Green 800 there. A dynamic or event scheme brings its own primary and keeps it.
+ * [ColorScheme.primary] as a text color. The app's light primary is under 4.5:1 on the darker light containers, so text
+ * takes a deeper blue there. A dynamic or event scheme brings its own primary and keeps it.
  */
 val ColorScheme.primaryText: Color
-    get() = if (primary == primaryLight) GreenPalette.G800 else primary
+    get() = if (primary == primaryLight) OffgridPalette.BlueText else primary
 
 /** Midpoint luminance separating a light surface from a dark one; both static schemes sit near the extremes. */
 private const val DARK_SURFACE_LUMINANCE = 0.5f
 
-val AnnotationColor = Color(0xFF2855A8) // Blue 700 (Accent)
+val AnnotationColor = OffgridPalette.Blue
 
 object TracerouteColors {
     // High-contrast pair that stays legible on light/dark tiles and for most color-blind users.

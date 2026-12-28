@@ -35,17 +35,17 @@ class NodeListDensityTest {
 
     @Test
     fun invalid_string_falls_back_to_complete() {
-        assertEquals(NodeListDensity.COMPLETE, NodeListDensity.fromName("GARBAGE"))
+        assertEquals(NodeListDensity.SIMPLE, NodeListDensity.fromName("GARBAGE"))
     }
 
     @Test
     fun empty_string_falls_back_to_complete() {
-        assertEquals(NodeListDensity.COMPLETE, NodeListDensity.fromName(""))
+        assertEquals(NodeListDensity.SIMPLE, NodeListDensity.fromName(""))
     }
 
     @Test
     fun lowercase_does_not_match_and_falls_back() {
-        assertEquals(NodeListDensity.COMPLETE, NodeListDensity.fromName("compact"))
+        assertEquals(NodeListDensity.SIMPLE, NodeListDensity.fromName("compact"))
     }
 
     @Test

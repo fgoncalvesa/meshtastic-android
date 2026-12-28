@@ -2,7 +2,7 @@
 title: Map & Waypoints
 parent: User Guide
 nav_order: 6
-last_updated: 2026-12-24
+last_updated: 2026-12-28
 description: View node positions on the map, create and share waypoints, manage map layers, Site Planner and signal surveys, and control position sharing and privacy.
 aliases:
   - map
@@ -235,7 +235,7 @@ picker, all three offer the same raster base maps:
 | Base map | Notes |
 | --- | --- |
 | Normal / Satellite / Terrain / Hybrid | Google Play only — Google's own map types |
-| Liberty | Default on FOSS and Desktop. Vector street map |
+| Liberty | Default on FOSS and Desktop. Vector street map. It is drawn dark while the app is in dark mode; pick Positron for a light map there |
 | Positron | FOSS and Desktop only. Low-contrast vector map; keeps node markers legible over it |
 | Dark | FOSS and Desktop only. Vector map suited to dark themes |
 | OpenStreetMap | Classic raster street tiles |

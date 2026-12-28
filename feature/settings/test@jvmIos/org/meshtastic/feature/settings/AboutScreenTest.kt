@@ -63,7 +63,7 @@ class AboutScreenTest {
         onNodeWithText("Apps").assertIsDisplayed()
         onNodeWithText("Need Hardware?").assertIsDisplayed()
         onNodeWithText(
-            "Meshtastic requires a compatible device. Our backers and partners offer ready-to-use hardware. " +
+            "Offgrid Chat needs a Meshtastic radio. The project's backers and partners offer ready-to-use hardware. " +
                 "Here are some of the most popular options.",
         )
             .assertIsDisplayed()
@@ -79,6 +79,15 @@ class AboutScreenTest {
         onNodeWithText("License").performScrollTo().assertIsDisplayed()
 
         // Copyright footer
+        onNodeWithText("Offgrid Chat is a modified version of the Meshtastic app, changed since December 2026.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        onNodeWithText(
+            "Meshtastic® is a registered trademark of Meshtastic LLC. " +
+                "Offgrid Chat is not affiliated with or endorsed by the Meshtastic project.",
+        )
+            .performScrollTo()
+            .assertIsDisplayed()
         onNodeWithText("Meshtastic® Copyright Meshtastic LLC").performScrollTo().assertIsDisplayed()
         onNodeWithText(
             "Free software under the GNU General Public License v3, with no warranty. " +

@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +62,6 @@ import org.meshtastic.core.model.hiddenLongName
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.a11y_label_value
 import org.meshtastic.core.resources.copy
-import org.meshtastic.core.resources.details
 import org.meshtastic.core.resources.encryption_error
 import org.meshtastic.core.resources.error
 import org.meshtastic.core.resources.formatDuration
@@ -74,6 +74,8 @@ import org.meshtastic.core.resources.no_public_key_text
 import org.meshtastic.core.resources.node_id
 import org.meshtastic.core.resources.node_number
 import org.meshtastic.core.resources.node_sort_last_heard
+import org.meshtastic.core.resources.node_technical_details
+import org.meshtastic.core.resources.node_technical_details_summary
 import org.meshtastic.core.resources.public_key
 import org.meshtastic.core.resources.public_key_new
 import org.meshtastic.core.resources.public_key_on_file
@@ -126,13 +128,17 @@ fun NodeDetailsSection(
     onRequestUserInfo: (() -> Unit)? = null,
     hasDeviceModel: Boolean = false,
     onOpenDeviceModel: ((DeviceHardware) -> Unit)? = null,
+    startExpanded: Boolean = true,
 ) {
-    SectionCard(title = Res.string.details, modifier = modifier) {
+    var expanded by rememberSaveable(node.num) { mutableStateOf(startExpanded) }
+    CollapsibleSectionCard(
+        title = Res.string.node_technical_details,
+        summary = Res.string.node_technical_details_summary,
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
+        modifier = modifier,
+    ) {
         Column(modifier = Modifier.animateContentSize()) {
-            if (node.mismatchKey) {
-                MismatchKeyWarning(isCollision = node.isKeyCollision, modifier = Modifier.padding(horizontal = 16.dp))
-                Spacer(Modifier.height(16.dp))
-            }
             if (deviceHardware != null) {
                 DeviceHeroSection(
                     bgColor = node.colors.second.toLong(),
@@ -149,7 +155,7 @@ fun NodeDetailsSection(
 }
 
 @Composable
-private fun MismatchKeyWarning(isCollision: Boolean, modifier: Modifier = Modifier) {
+internal fun MismatchKeyWarning(isCollision: Boolean, modifier: Modifier = Modifier) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         shape = MaterialTheme.shapes.large,

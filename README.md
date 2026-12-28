@@ -1,3 +1,5 @@
+> **Offgrid Chat** is a modified version of [Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android), changed since December 2026: a new name, icon and colors, calmer screens and bug fixes. It works with Meshtastic® radios. Meshtastic® is a registered trademark of Meshtastic LLC. This app is not affiliated with or endorsed by the Meshtastic project. What follows is the original README.
+
 <p align="center">
   <img src=".github/meshtastic_logo.png" alt="Meshtastic Logo" width="200"/>
 </p>

@@ -204,7 +204,7 @@ class FakeUiPrefs : UiPrefs {
         nodeLocationEnabled.getOrPut(nodeNum) { MutableStateFlow(provide) }.value = provide
     }
 
-    override val nodeListDensity = MutableStateFlow("COMPLETE")
+    override val nodeListDensity = MutableStateFlow("SIMPLE")
 
     override fun setNodeListDensity(value: String) {
         nodeListDensity.value = value

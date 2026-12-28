@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.app.R
 import org.meshtastic.core.common.di.graphAccessor
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.meshtastic_app_name
+import org.meshtastic.core.resources.offgrid_chat
 import org.meshtastic.core.resources.refresh
 import org.meshtastic.sdk.ConnectionState
 
@@ -120,7 +120,7 @@ class LocalStatsWidget : GlanceAppWidget() {
                             // Refresh needs the width of two-plus cells beside the title; the whole widget opens the
                             // app.
                             WidgetHeader(
-                                title = stringResource(Res.string.meshtastic_app_name),
+                                title = stringResource(Res.string.offgrid_chat),
                                 compact = header.compact,
                                 action = if (header.refresh) ({ RefreshButton() }) else null,
                             )

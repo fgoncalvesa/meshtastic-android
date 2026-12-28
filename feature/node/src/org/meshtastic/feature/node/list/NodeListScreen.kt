@@ -85,6 +85,7 @@ import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.MeshtasticImportFAB
 import org.meshtastic.core.ui.component.NodeItem
 import org.meshtastic.core.ui.component.NodeItemCompact
+import org.meshtastic.core.ui.component.NodeItemSimple
 import org.meshtastic.core.ui.component.ScrollToTopEvent
 import org.meshtastic.core.ui.component.ShareContactDialog
 import org.meshtastic.core.ui.component.collapseThen
@@ -256,6 +257,18 @@ fun NodeListScreen(
             val isActive = remember(activeNodeId, node.num) { activeNodeId == node.num }
 
             when (density) {
+                NodeListDensity.SIMPLE ->
+                    NodeItemSimple(
+                        modifier = Modifier.animateItem(),
+                        thisNode = ourNode,
+                        thatNode = node,
+                        distanceUnits = state.distanceUnits,
+                        onClick = { leaveList { navigateToNodeDetails(node.num) } },
+                        onLongClick = longClick,
+                        connectionState = connectionState,
+                        isActive = isActive,
+                    )
+
                 NodeListDensity.COMPLETE ->
                     NodeItem(
                         modifier = Modifier.animateItem(),

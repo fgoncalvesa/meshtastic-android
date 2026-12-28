@@ -18,6 +18,7 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
@@ -94,15 +96,8 @@ import org.meshtastic.core.resources.security_channel_key_message
 import org.meshtastic.core.resources.security_signed_verified
 import org.meshtastic.core.ui.component.AutoLinkText
 import org.meshtastic.core.ui.component.HighlightedText
-import org.meshtastic.core.ui.component.NODE_TINT_EMPHASIZED
-import org.meshtastic.core.ui.component.NODE_TINT_MUTED
-import org.meshtastic.core.ui.component.NODE_TINT_NORMAL
 import org.meshtastic.core.ui.component.NodeChip
-import org.meshtastic.core.ui.component.Rssi
-import org.meshtastic.core.ui.component.Snr
 import org.meshtastic.core.ui.component.TransportIcon
-import org.meshtastic.core.ui.component.nodeBorderStroke
-import org.meshtastic.core.ui.component.nodeTintedContainer
 import org.meshtastic.core.ui.emoji.EmojiPickerDialog
 import org.meshtastic.core.ui.icon.FormatQuote
 import org.meshtastic.core.ui.icon.HopCount
@@ -111,6 +106,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Reply
 import org.meshtastic.core.ui.icon.ShieldCheck
 import org.meshtastic.core.ui.theme.MessageItemColors
+import org.meshtastic.core.ui.theme.OffgridPalette
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellowText
@@ -208,7 +204,12 @@ fun MessageItem(
     val bodyText = message.displayedText(searching = searchQuery.isNotEmpty())
     if (activeSheet != null) {
         KeepRowInList()
-        ModalBottomSheet(onDismissRequest = { activeSheet = null }, sheetState = sheetState) {
+        ModalBottomSheet(
+            onDismissRequest = { activeSheet = null },
+            sheetState = sheetState,
+            // The color of the rows in it.
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
             when (activeSheet) {
                 ActiveSheet.Actions -> {
                     MessageActionsContent(
@@ -261,6 +262,8 @@ fun MessageItem(
                                 ),
                             )
                         },
+                        snr = message.snr.takeIf { !isLocal && message.isHeardDirectly },
+                        rssi = message.rssi.takeIf { !isLocal && message.isHeardDirectly },
                         xeddsaSigned = message.xeddsaSigned,
                         channelKeyEncrypted = message.channelKeyEncrypted,
                         ackProofStatus = message.ackProofStatus,
@@ -294,18 +297,15 @@ fun MessageItem(
 
     val containsBel = message.text.contains('\u0007')
 
-    val nodeColor = Color(if (message.fromLocal) ourNode.colors.second else node.colors.second)
-    // Match the node card: a faint node wash over the neutral surface + a node outline (more AA than a saturated
-    // fill).
-    val tintFraction =
-        when {
-            inSelectionMode && selected -> NODE_TINT_EMPHASIZED
-            message.filtered || (inSelectionMode && !selected) -> NODE_TINT_MUTED
-            else -> NODE_TINT_NORMAL
-        }
-    val containerColor = nodeTintedContainer(nodeColor, fraction = tintFraction)
-    val cardBorder = nodeBorderStroke(nodeColor, active = selected)
-    val contentColor = MaterialTheme.colorScheme.onSurface
+    // Fades toward the background while other messages are being picked, and for a message the word filter caught.
+    val isMuted = message.filtered || (inSelectionMode && !selected)
+    val bubbleColor = MaterialTheme.colorScheme.messageBubble(message.fromLocal, faded = isMuted)
+    val bubbleScheme = MaterialTheme.colorScheme.onMessageBubble(bubbleColor)
+    val containerColor =
+        if (isMuted) lerp(bubbleColor, MaterialTheme.colorScheme.surface, MUTED_BUBBLE_FADE) else bubbleColor
+    // Not primary: that is the color of the bubble itself on a sent message.
+    val selectedBorder = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null
+    val contentColor = bubbleScheme.onSurface
     val metadataStyle = MaterialTheme.typography.labelSmall
     val messageShape =
         getMessageBubbleShape(
@@ -391,6 +391,11 @@ fun MessageItem(
         }
     }
 
+    val onBubbleLongClick = {
+        onLongClick()
+        if (!inSelectionMode) onQuickReactionsOpenChange(true)
+    }
+
     val haptics = LocalHapticFeedback.current
     val swipeThresholdPx = with(LocalDensity.current) { REPLY_SWIPE_THRESHOLD.toPx() }
     // Drag toward the reading direction, so the gesture reads the same way under RTL.
@@ -456,12 +461,7 @@ fun MessageItem(
                     onClickLabel = if (inSelectionMode) selectLabel else null,
                     onClick = { if (quickReactionsOpen) onQuickReactionsOpenChange(false) else onClick() },
                     onLongClickLabel = if (inSelectionMode) selectLabel else reactLabel,
-                    onLongClick = {
-                        onLongClick()
-                        if (!inSelectionMode) {
-                            onQuickReactionsOpenChange(true)
-                        }
-                    },
+                    onLongClick = onBubbleLongClick,
                     onDoubleClick = {
                         onDoubleClick()
                         if (!inSelectionMode) onQuickReactionsOpenChange(!quickReactionsOpen)
@@ -476,118 +476,125 @@ fun MessageItem(
             contentColor = contentColor,
             // Bubble corners follow the sender side and grouping with neighboring messages.
             shape = messageShape,
-            border = cardBorder,
+            border = selectedBorder,
         ) {
-            Column(modifier = Modifier.width(IntrinsicSize.Max)) {
-                OriginalMessageSnippet(
-                    modifier = Modifier.fillMaxWidth(),
-                    message = message,
-                    ourNode = ourNode,
-                    onNavigateToOriginalMessage = onNavigateToOriginalMessage,
-                )
+            MaterialTheme(colorScheme = bubbleScheme) {
+                Column(modifier = Modifier.width(IntrinsicSize.Max)) {
+                    OriginalMessageSnippet(
+                        modifier = Modifier.fillMaxWidth(),
+                        message = message,
+                        ourNode = ourNode,
+                        bubbleColor = containerColor,
+                        onNavigateToOriginalMessage = onNavigateToOriginalMessage,
+                    )
 
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    if (searchQuery.isNotEmpty()) {
-                        HighlightedText(
-                            text = message.text,
-                            query = searchQuery,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = contentColor,
-                        )
-                    } else {
-                        val mentionDisplayName =
-                            remember(resolveMention) {
-                                { id: String ->
-                                    resolveMention(id)?.let { it.effectiveLongName.ifEmpty { it.user.short_name } }
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        if (searchQuery.isNotEmpty()) {
+                            HighlightedText(
+                                text = message.text,
+                                query = searchQuery,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = contentColor,
+                            )
+                        } else {
+                            val mentionDisplayName =
+                                remember(resolveMention) {
+                                    { id: String ->
+                                        resolveMention(id)?.let {
+                                            it.effectiveLongName.ifEmpty { it.user.short_name }
+                                        }
+                                    }
                                 }
-                            }
-                        AutoLinkText(
-                            text = bodyText,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = contentColor,
-                            mentionName = mentionDisplayName,
-                            onMentionClick = { id -> resolveMention(id)?.let(onClickChip) },
-                        )
-                    }
+                            AutoLinkText(
+                                text = bodyText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = contentColor,
+                                mentionName = mentionDisplayName,
+                                onMentionClick = { id -> resolveMention(id)?.let(onClickChip) },
+                            )
+                        }
 
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (!message.fromLocal) {
-                            // All mesh diagnostics (signature, signal or hops, transport) grouped in one compact
-                            // run.
-                            DiagnosticsRow {
-                                // XEdDSA is only set on verified broadcasts, never DMs — so this never shows on a
-                                // DM.
-                                if (message.xeddsaSigned) {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.ShieldCheck,
-                                        contentDescription = stringResource(Res.string.security_signed_verified),
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.StatusGreen,
-                                    )
-                                }
-                                // The conversation's lock claims public-key encryption; this reply did not have it.
-                                if (message.channelKeyEncrypted) {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.LockOpen,
-                                        contentDescription =
-                                        stringResource(Res.string.security_channel_key_message),
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.StatusYellow,
-                                    )
-                                }
-                                TransportIcon(
-                                    transport = message.transportMechanism,
-                                    viaMqtt = message.viaMqtt,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                if (message.hopsAway == 0 && !message.viaMqtt) {
-                                    Snr(message.snr)
-                                    Rssi(message.rssi)
-                                } else {
-                                    Icon(
-                                        imageVector = MeshtasticIcons.HopCount,
-                                        contentDescription = null,
+                        Row(
+                            modifier = Modifier.padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (!message.fromLocal) {
+                                // All mesh diagnostics (signature, hops, transport) grouped in one compact
+                                // run.
+                                DiagnosticsRow {
+                                    // XEdDSA is only set on verified broadcasts, never DMs, so a DM never shows
+                                    // this.
+                                    if (message.xeddsaSigned) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.ShieldCheck,
+                                            contentDescription =
+                                            stringResource(Res.string.security_signed_verified),
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.StatusGreen,
+                                        )
+                                    }
+                                    // The conversation's lock claims public-key encryption; this reply did not have
+                                    // it.
+                                    if (message.channelKeyEncrypted) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.LockOpen,
+                                            contentDescription =
+                                            stringResource(Res.string.security_channel_key_message),
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.StatusYellow,
+                                        )
+                                    }
+                                    TransportIcon(
+                                        transport = message.transportMechanism,
+                                        viaMqtt = message.viaMqtt,
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    Text(
-                                        text = if (message.hopsAway >= 0) message.hopsAway.toString() else "?",
-                                        style = metadataStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    // A message heard directly has its signal in the actions sheet.
+                                    if (!message.isHeardDirectly) {
+                                        Icon(
+                                            imageVector = MeshtasticIcons.HopCount,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = if (message.hopsAway >= 0) message.hopsAway.toString() else "?",
+                                            style = metadataStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        if (containsBel) {
-                            Text(text = "\uD83D\uDD14")
-                        }
-                        if (message.filtered) {
-                            Text(
-                                text = stringResource(Res.string.filter_message_label),
-                                style = metadataStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (showsTranslation) {
-                            Text(
-                                text = stringResource(Res.string.message_translated_label),
-                                style = metadataStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (message.fromLocal) {
-                            MessageStatusLabel(
-                                status = message.status ?: MessageStatus.UNKNOWN,
-                                text = stringResource(statusString.second),
-                                metadataStyle = metadataStyle,
-                                isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
-                                onStatusClick = onStatusClick,
-                            )
+                            if (containsBel) {
+                                Text(text = "\uD83D\uDD14")
+                            }
+                            if (message.filtered) {
+                                Text(
+                                    text = stringResource(Res.string.filter_message_label),
+                                    style = metadataStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (showsTranslation) {
+                                Text(
+                                    text = stringResource(Res.string.message_translated_label),
+                                    style = metadataStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (message.fromLocal) {
+                                MessageStatusLabel(
+                                    status = message.status ?: MessageStatus.UNKNOWN,
+                                    text = stringResource(statusString.second),
+                                    metadataStyle = metadataStyle,
+                                    isWarning = isDirectImplicitAck || isRetryableFailure || isForgedAck,
+                                    onStatusClick = onStatusClick,
+                                    onLongClick = onBubbleLongClick,
+                                    longClickLabel = if (inSelectionMode) selectLabel else reactLabel,
+                                )
+                            }
                         }
                     }
                 }
@@ -610,6 +617,12 @@ fun MessageItem(
         onShowReactions = onShowReactions,
     )
 }
+
+/** Only a radio we hear ourselves has a signal reading; over hops or MQTT it belongs to the last leg. */
+private val Message.isHeardDirectly: Boolean
+    get() = hopsAway == 0 && !viaMqtt
+
+private const val MUTED_BUBBLE_FADE = 0.5f
 
 /** Drag distance at which a horizontal swipe on a bubble commits to a reply. */
 private val REPLY_SWIPE_THRESHOLD = 64.dp
@@ -636,7 +649,7 @@ private enum class ActiveSheet {
 
 internal val MessageStatusColorKey = SemanticsPropertyKey<Color>("MessageStatusColor")
 
-/** Row grouping a received message's mesh diagnostics (signature, signal or hops, transport). */
+/** Row grouping a received message's mesh diagnostics (signature, hops, transport). */
 @Composable
 private fun DiagnosticsRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -654,21 +667,33 @@ private fun MessageStatusLabel(
     metadataStyle: TextStyle,
     isWarning: Boolean,
     onStatusClick: () -> Unit,
+    onLongClick: () -> Unit,
+    longClickLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val statusColor = messageStatusColor(status, isWarning = isWarning)
     val colorScheme = MaterialTheme.colorScheme
-    val textColor = if (statusColor == colorScheme.StatusYellow) colorScheme.StatusYellowText else statusColor
+    val onBlue = colorScheme.surface == OffgridPalette.Blue
+    // The icon carries the color; the words only take one when something went wrong.
+    val textColor =
+        when {
+            isWarning -> if (onBlue) OnBlueBubble.Warning else colorScheme.StatusYellowText
+            status == MessageStatus.ERROR -> colorScheme.error
+            else -> colorScheme.onSurfaceVariant
+        }
+    val statusColor = if (onBlue) textColor else messageStatusColor(status, isWarning = isWarning)
     Row(
         modifier =
         modifier
             .fillMaxWidth()
             .testTag(MESSAGE_STATUS_LABEL_TEST_TAG)
             .semantics { this[MessageStatusColorKey] = statusColor }
-            .clickable(
+            // The touch target reaches over the text of a short message, so a long press does what it does there.
+            .combinedClickable(
                 onClickLabel = stringResource(Res.string.action_show_message_status),
                 role = Role.Button,
                 onClick = onStatusClick,
+                onLongClickLabel = longClickLabel,
+                onLongClick = onLongClick,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -705,16 +730,14 @@ private fun translationRowStateFor(message: Message, translationAvailable: Boole
 private fun OriginalMessageSnippet(
     message: Message,
     ourNode: Node,
+    bubbleColor: Color,
     onNavigateToOriginalMessage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val originalMessage = message.originalMessage
     if (originalMessage != null && originalMessage.packetId != 0) {
         val originalMessageNode = if (originalMessage.fromLocal) ourNode else originalMessage.node
-        // Same node-tinted treatment as the bubble (keeps onSurface text AA), but at the emphasized tint so the quoted
-        // header still reads as distinct from the bubble body below it.
-        val replyContainerColor =
-            nodeTintedContainer(Color(originalMessageNode.colors.second), fraction = NODE_TINT_EMPHASIZED)
+        val replyContainerColor = MaterialTheme.colorScheme.messageQuote(bubbleColor)
         val replyContentColor = MaterialTheme.colorScheme.onSurface
         // Rectangle shape — the outer message bubble's Surface clips to its
         // rounded corners, so the reply header inherits the correct top radii
