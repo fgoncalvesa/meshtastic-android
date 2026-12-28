@@ -41,7 +41,9 @@ import org.meshtastic.feature.node.component.AdministrationSection
 import org.meshtastic.feature.node.component.DeviceActions
 import org.meshtastic.feature.node.component.DeviceLinksSection
 import org.meshtastic.feature.node.component.DisplayNameSection
+import org.meshtastic.feature.node.component.MismatchKeyWarning
 import org.meshtastic.feature.node.component.NodeDetailsSection
+import org.meshtastic.feature.node.component.NodeManagementSection
 import org.meshtastic.feature.node.component.NodeMenuAction
 import org.meshtastic.feature.node.component.NotesSection
 import org.meshtastic.feature.node.model.NodeDetailAction
@@ -90,8 +92,8 @@ fun NodeDetailContent(
 }
 
 /**
- * Scrollable list of node detail sections: identity, device actions (including telemetry and position), hardware
- * details, notes, and administration.
+ * Scrollable list of node detail sections: everyday actions and readings first, then history and tests, name and
+ * notes, technical details, administration, and ignoring or removing the node.
  */
 @Composable
 fun NodeDetailList(
@@ -112,21 +114,8 @@ fun NodeDetailList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item {
-            NodeDetailsSection(
-                node = node,
-                deviceHardware = uiState.metricsState.deviceHardware,
-                reportedTarget = uiState.metricsState.reportedTarget,
-                isLocal = uiState.metricsState.isLocal,
-                onRequestUserInfo = {
-                    onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.RequestUserInfo(node)))
-                },
-                hasDeviceModel = uiState.metricsState.hasDeviceModel,
-                onOpenDeviceModel = { onAction(NodeDetailAction.OpenDeviceModel(it)) },
-            )
-        }
-        if (uiState.metricsState.deviceLinks.isNotEmpty()) {
-            item { DeviceLinksSection(links = uiState.metricsState.deviceLinks) }
+        if (node.mismatchKey) {
+            item { MismatchKeyWarning(isCollision = node.isKeyCollision) }
         }
         item {
             DeviceActions(
@@ -142,11 +131,28 @@ fun NodeDetailList(
                 isLocal = uiState.metricsState.isLocal,
                 hasConversation = uiState.hasConversation,
                 airQualityHistory = uiState.metricsState.airQualityMetrics,
-                trackedInLiveUpdate = trackedInLiveUpdate,
             )
         }
         item { DisplayNameSection(node = node, onSaveDisplayName = onSaveDisplayName) }
         item { NotesSection(node = node, onSaveNotes = onSaveNotes) }
+        item {
+            NodeDetailsSection(
+                node = node,
+                deviceHardware = uiState.metricsState.deviceHardware,
+                reportedTarget = uiState.metricsState.reportedTarget,
+                isLocal = uiState.metricsState.isLocal,
+                onRequestUserInfo = {
+                    onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.RequestUserInfo(node)))
+                },
+                hasDeviceModel = uiState.metricsState.hasDeviceModel,
+                onOpenDeviceModel = { onAction(NodeDetailAction.OpenDeviceModel(it)) },
+                // The keys to compare are in here, so a mismatch opens it.
+                startExpanded = node.mismatchKey,
+            )
+        }
+        if (uiState.metricsState.deviceLinks.isNotEmpty()) {
+            item { DeviceLinksSection(links = uiState.metricsState.deviceLinks) }
+        }
         if (!uiState.metricsState.isManaged) {
             item {
                 AdministrationSection(
@@ -156,6 +162,16 @@ fun NodeDetailList(
                     onFirmwareSelect = onFirmwareSelect,
                     sessionStatus = uiState.sessionStatus,
                     isEnsuringSession = uiState.isEnsuringSession,
+                )
+            }
+        }
+        if (!uiState.metricsState.isLocal) {
+            item {
+                NodeManagementSection(
+                    node = node,
+                    ourNode = ourNode,
+                    trackedInLiveUpdate = trackedInLiveUpdate,
+                    onAction = onAction,
                 )
             }
         }

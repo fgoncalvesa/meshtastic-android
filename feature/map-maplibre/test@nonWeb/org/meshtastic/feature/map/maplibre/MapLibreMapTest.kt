@@ -69,6 +69,13 @@ class BasemapRegistryTest {
     }
 
     @Test
+    fun `only the default basemap turns dark with the app`() {
+        assertEquals(Basemaps.Dark, Basemaps.forTheme(Basemaps.Liberty, dark = true))
+        assertEquals(Basemaps.Liberty, Basemaps.forTheme(Basemaps.Liberty, dark = false))
+        assertEquals(Basemaps.Positron, Basemaps.forTheme(Basemaps.Positron, dark = true))
+    }
+
+    @Test
     fun `the default basemap is the maintained OpenFreeMap style`() {
         val default = Basemaps.default
         assertTrue(default is Basemap.Vector)

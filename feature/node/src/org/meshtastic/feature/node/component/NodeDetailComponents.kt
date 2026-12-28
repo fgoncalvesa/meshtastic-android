@@ -16,6 +16,7 @@
  */
 package org.meshtastic.feature.node.component
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,7 +55,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.a11y_label_value
+import org.meshtastic.core.resources.collapsed
 import org.meshtastic.core.resources.copy
+import org.meshtastic.core.resources.expanded
+import org.meshtastic.core.ui.icon.ExpandLess
+import org.meshtastic.core.ui.icon.ExpandMore
+import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.theme.primaryText
 import org.meshtastic.core.ui.util.createClipEntry
 
@@ -85,6 +92,54 @@ internal fun SectionCard(
                 titleTrailing?.invoke()
             }
             content()
+        }
+    }
+}
+
+/** A [SectionCard] that shows only its title and [summary] until it is opened. */
+@Composable
+internal fun CollapsibleSectionCard(
+    title: StringResource,
+    summary: StringResource,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val state = stringResource(if (expanded) Res.string.expanded else Res.string.collapsed)
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics(mergeDescendants = true) { stateDescription = state }
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.primaryText,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = if (expanded) MeshtasticIcons.ExpandLess else MeshtasticIcons.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (expanded) {
+            Column(modifier = Modifier.padding(bottom = 16.dp), content = content)
         }
     }
 }

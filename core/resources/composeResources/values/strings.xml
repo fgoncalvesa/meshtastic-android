@@ -1804,6 +1804,9 @@
     <string name="node_filter_placeholder">Filter</string>
     <string name="node_filter_show_ignored">Only show ignored Nodes</string>
     <string name="node_filter_title">Filter by</string>
+    <string name="node_history_and_tests">History and tests</string>
+    <string name="node_history_show_less">Show only what this node reported</string>
+    <string name="node_history_show_more">Show everything you can ask for</string>
     <string name="node_id">Node ID</string>
     <string name="node_incomplete">Incomplete</string>
     <string name="node_incomplete_description">Node info has not been received yet</string>
@@ -1829,10 +1832,13 @@
     <string name="node_layout_section_title">Node Layout</string>
     <string name="node_layout_signal_direct_only">Signal (Direct Only)</string>
     <string name="node_layout_signal_quality_indicator">Signal Quality Indicator</string>
+    <string name="node_layout_simple">Simple</string>
+    <string name="node_layout_simple_description">Shows the name, when it was last heard, how far away it is, its signal in words and its battery. The rest is on the node\'s page.</string>
     <string name="node_list_click_label">Open node details</string>
     <string name="node_list_help_node_details">Node Details</string>
     <string name="node_list_help_title">Node List Help</string>
     <string name="node_list_long_click_label">Node options</string>
+    <string name="node_manage">Mute, ignore or remove</string>
     <string name="node_not_heard_on_current_lora">Not heard on your current LoRa settings</string>
     <string name="node_number">Node Number</string>
     <string name="node_request_send_failed">Couldn't send request. Try again.</string>
@@ -1846,6 +1852,8 @@
     <string name="node_sort_title">Sort by</string>
     <string name="node_sort_via_favorite">via Favorite</string>
     <string name="node_sort_via_mqtt">via MQTT</string>
+    <string name="node_technical_details">Technical details</string>
+    <string name="node_technical_details_summary">IDs, hardware, role and signal numbers</string>
     <string name="nodedb_reset">NodeDB reset</string>
     <string name="nodedb_reset_warning">This clears the list of nodes on the radio. Nodes come back as the radio hears them again. The radio's settings stay as they are.</string>
     <!-- NODES -->
@@ -1897,6 +1905,7 @@
     <string name="offline_terrain_manager">Offline Terrain</string>
     <string name="offline_terrain_regional_detail">Includes high-detail regional terrain</string>
     <string name="okay">OK</string>
+    <string name="on_map">On map</string>
     <!-- ONE -->
     <string name="one_day">24 Hours</string>
     <string name="one_hour">1 Hour</string>
@@ -2065,6 +2074,7 @@
     <!-- RADIO -->
     <string name="radio_configuration">Radio configuration</string>
     <string name="radio_db_cache_limit_summary">Max radio databases to keep on this device</string>
+    <string name="radio_needed">You need a Meshtastic radio, a small device that sends your messages without phone service or internet.</string>
     <string name="radio_setup_beacons_body">Radios nearby can invite you to their mesh. Listening keeps the invitations your radio hears; join one to use its channel.</string>
     <string name="radio_setup_beacons_headline">Nearby meshes</string>
     <string name="radio_setup_beacons_listening">Listens for beacons</string>
@@ -2074,6 +2084,7 @@
     <string name="radio_setup_done_body">The radio transmits with these settings. Change them any time in Radio configuration.</string>
     <string name="radio_setup_done_headline">All set</string>
     <string name="radio_setup_edit_title">Edit radio settings</string>
+    <string name="radio_setup_first_step">A good first step: open Messages and say hello on your channel.</string>
     <string name="radio_setup_intro_body">The radio needs a region before it can transmit. The next pages set the region, the modem preset and the name other people see.</string>
     <string name="radio_setup_intro_headline">Set up your radio</string>
     <string name="radio_setup_name_body">Other people see these names in their node lists and on their maps.</string>
@@ -2348,9 +2359,18 @@
     <string name="set_time">Set time</string>
     <string name="set_up_connection">Set up connection</string>
     <string name="set_your_region">Set your region</string>
+    <!-- SETTINGS -->
     <string name="settings">settings</string>
+    <string name="settings_app_data">App data</string>
+    <string name="settings_channels_summary">Join, share and name your channels</string>
+    <string name="settings_name_and_icon">Name and icon</string>
+    <string name="settings_name_and_icon_summary">What other people see</string>
+    <string name="settings_region_and_range">Region and range</string>
+    <string name="settings_region_and_range_summary">Where you are and how far messages reach (LoRa)</string>
     <string name="settings_search_no_results">No settings match that</string>
     <string name="settings_search_placeholder">Search settings</string>
+    <string name="settings_this_app">This app</string>
+    <string name="settings_your_radio">Your radio</string>
     <!-- SHARE -->
     <string name="share">Share</string>
     <string name="share_action">Share link</string>
@@ -2391,6 +2411,10 @@
     <string name="shutdown_warning">⚠️ This will SHUTDOWN the node. Physical interaction will be required to turn it back on.</string>
     <!-- SIGNAL -->
     <string name="signal">Signal</string>
+    <string name="signal_in_words_bad">Weak signal</string>
+    <string name="signal_in_words_fair">Fair signal</string>
+    <string name="signal_in_words_good">Good signal</string>
+    <string name="signal_in_words_none">Very weak signal</string>
     <string name="signal_quality">Signal Quality</string>
     <string name="signal_survey_delete_confirm">Delete this session and its readings?</string>
     <string name="signal_survey_export">Export CSV</string>
@@ -2614,6 +2638,7 @@
     <string name="transport_udp">UDP</string>
     <string name="transport_usb">USB</string>
     <string name="triple_click_adhoc_ping">Triple Click Ad Hoc Ping</string>
+    <string name="try_demo_radio">No radio yet? Try the demo</string>
     <string name="turbidity">Turbidity</string>
     <string name="twenty_four_hours">24H</string>
     <string name="two_days">48 Hours</string>
@@ -2685,6 +2710,7 @@
     <string name="waypoint_edit">Edit waypoint</string>
     <string name="waypoint_new">New waypoint</string>
     <string name="waypoint_received">Received waypoint: %1$s</string>
+    <string name="weather">Weather</string>
     <!-- WEB -->
     <string name="web_bluetooth_unsupported">This browser has no Bluetooth access. Bluetooth works in Chrome, Edge and Opera on Windows, macOS, ChromeOS and Android, and on Linux with Chrome's experimental web platform features flag on.</string>
     <string name="web_database_asking_other_tab">Asking the other tab to let go…</string>

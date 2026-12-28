@@ -18,6 +18,9 @@ package org.meshtastic.core.model
 
 /** Controls the visual density of the node list. */
 enum class NodeListDensity {
+    /** The everyday facts in plain words: name, last heard, distance, signal and battery. */
+    SIMPLE,
+
     /** Full-detail layout showing all available data fields. */
     COMPLETE,
 
@@ -26,7 +29,7 @@ enum class NodeListDensity {
     ;
 
     companion object {
-        /** Parses a persisted name back to [NodeListDensity], falling back to [COMPLETE]. */
-        fun fromName(name: String): NodeListDensity = entries.firstOrNull { it.name == name } ?: COMPLETE
+        /** Parses a persisted name back to [NodeListDensity], falling back to [SIMPLE]. */
+        fun fromName(name: String): NodeListDensity = entries.firstOrNull { it.name == name } ?: SIMPLE
     }
 }

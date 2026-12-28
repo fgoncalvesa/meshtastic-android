@@ -28,8 +28,13 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,10 +52,12 @@ import org.meshtastic.core.resources.ic_person
 import org.meshtastic.core.resources.ic_thermostat
 import org.meshtastic.core.resources.ic_water_drop
 import org.meshtastic.core.resources.logs
+import org.meshtastic.core.resources.node_history_and_tests
+import org.meshtastic.core.resources.node_history_show_less
+import org.meshtastic.core.resources.node_history_show_more
 import org.meshtastic.core.resources.request_air_quality_metrics
 import org.meshtastic.core.resources.request_telemetry
 import org.meshtastic.core.resources.soil_water_metrics
-import org.meshtastic.core.resources.telemetry
 import org.meshtastic.core.resources.userinfo
 import org.meshtastic.core.ui.component.LabelTooltipIcon
 import org.meshtastic.core.ui.icon.MeshtasticIcons
@@ -98,22 +105,27 @@ internal fun TelemetricActionsSection(
             canRequestNeighborInfo,
         )
 
-    SectionCard(title = Res.string.telemetry) {
+    var showAll by rememberSaveable(node.num) { mutableStateOf(false) }
+    val (withData, withoutData) =
         features
-            .filter { feature ->
-                feature.isVisible(node) || (feature.logsType != null && availableLogs.contains(feature.logsType))
-            }
-            .forEachIndexed { index, feature ->
-                if (index > 0) {
-                    SectionDivider()
-                }
-                FeatureRow(
-                    node = node,
-                    feature = feature,
-                    hasLogs = feature.logsType != null && availableLogs.contains(feature.logsType),
-                    onAction = onAction,
+            .filter { it.isVisible(node) || it.logsType in availableLogs }
+            .partition { it.logsType in availableLogs || it.hasContent(node) }
+    val shown = if (showAll) withData + withoutData else withData
+
+    SectionCard(title = Res.string.node_history_and_tests) {
+        shown.forEachIndexed { index, feature ->
+            if (index > 0) SectionDivider()
+            FeatureRow(node = node, feature = feature, hasLogs = feature.logsType in availableLogs, onAction = onAction)
+        }
+        if (withoutData.isNotEmpty()) {
+            TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text(
+                    stringResource(
+                        if (showAll) Res.string.node_history_show_less else Res.string.node_history_show_more,
+                    ),
                 )
             }
+        }
     }
 }
 

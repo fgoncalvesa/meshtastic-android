@@ -2,7 +2,7 @@
 title: Messages & Channels
 parent: User Guide
 nav_order: 3
-last_updated: 2026-12-22
+last_updated: 2026-12-28
 description: Send and receive messages, manage channels, configure encryption, search conversations, and use quick chat, reactions, and message actions.
 aliases:
   - channels
@@ -41,7 +41,7 @@ Key length alone does not change the icon: a 128-bit key and a 256-bit key both 
 ### Adding a Channel
 
 1. Connect to your node. The **Channels** row stays grayed out until the app has a connection — see [Connections](connections).
-2. Go to **Settings**, then tap **Channels** under **Configuration**.
+2. Go to **Settings**, then tap **Channels** under **Your radio**.
 3. Tap the **+** button to add a channel. The editor opens on the new entry.
 4. Set the channel name and the **PSK**, and choose whether the channel uses MQTT uplink and downlink. Naming a new channel generates a fresh 256-bit key for you; the refresh icon beside **PSK** generates another one.
 5. Tap **Save** to close the editor. The change is still only on your phone.

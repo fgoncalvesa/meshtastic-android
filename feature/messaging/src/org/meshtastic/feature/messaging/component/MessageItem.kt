@@ -18,6 +18,7 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
@@ -94,15 +96,8 @@ import org.meshtastic.core.resources.security_channel_key_message
 import org.meshtastic.core.resources.security_signed_verified
 import org.meshtastic.core.ui.component.AutoLinkText
 import org.meshtastic.core.ui.component.HighlightedText
-import org.meshtastic.core.ui.component.NODE_TINT_EMPHASIZED
-import org.meshtastic.core.ui.component.NODE_TINT_MUTED
-import org.meshtastic.core.ui.component.NODE_TINT_NORMAL
 import org.meshtastic.core.ui.component.NodeChip
-import org.meshtastic.core.ui.component.Rssi
-import org.meshtastic.core.ui.component.Snr
 import org.meshtastic.core.ui.component.TransportIcon
-import org.meshtastic.core.ui.component.nodeBorderStroke
-import org.meshtastic.core.ui.component.nodeTintedContainer
 import org.meshtastic.core.ui.emoji.EmojiPickerDialog
 import org.meshtastic.core.ui.icon.FormatQuote
 import org.meshtastic.core.ui.icon.HopCount
@@ -261,6 +256,8 @@ fun MessageItem(
                                 ),
                             )
                         },
+                        snr = message.snr.takeIf { !isLocal && message.isHeardDirectly },
+                        rssi = message.rssi.takeIf { !isLocal && message.isHeardDirectly },
                         xeddsaSigned = message.xeddsaSigned,
                         channelKeyEncrypted = message.channelKeyEncrypted,
                         ackProofStatus = message.ackProofStatus,
@@ -294,17 +291,12 @@ fun MessageItem(
 
     val containsBel = message.text.contains('\u0007')
 
-    val nodeColor = Color(if (message.fromLocal) ourNode.colors.second else node.colors.second)
-    // Match the node card: a faint node wash over the neutral surface + a node outline (more AA than a saturated
-    // fill).
-    val tintFraction =
-        when {
-            inSelectionMode && selected -> NODE_TINT_EMPHASIZED
-            message.filtered || (inSelectionMode && !selected) -> NODE_TINT_MUTED
-            else -> NODE_TINT_NORMAL
-        }
-    val containerColor = nodeTintedContainer(nodeColor, fraction = tintFraction)
-    val cardBorder = nodeBorderStroke(nodeColor, active = selected)
+    val bubbleColor = MaterialTheme.colorScheme.messageBubble(message.fromLocal)
+    // Fades toward the background while other messages are being picked, and for a message the word filter caught.
+    val isMuted = message.filtered || (inSelectionMode && !selected)
+    val containerColor =
+        if (isMuted) lerp(bubbleColor, MaterialTheme.colorScheme.surface, MUTED_BUBBLE_FADE) else bubbleColor
+    val selectedBorder = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     val contentColor = MaterialTheme.colorScheme.onSurface
     val metadataStyle = MaterialTheme.typography.labelSmall
     val messageShape =
@@ -476,13 +468,14 @@ fun MessageItem(
             contentColor = contentColor,
             // Bubble corners follow the sender side and grouping with neighboring messages.
             shape = messageShape,
-            border = cardBorder,
+            border = selectedBorder,
         ) {
             Column(modifier = Modifier.width(IntrinsicSize.Max)) {
                 OriginalMessageSnippet(
                     modifier = Modifier.fillMaxWidth(),
                     message = message,
                     ourNode = ourNode,
+                    bubbleColor = containerColor,
                     onNavigateToOriginalMessage = onNavigateToOriginalMessage,
                 )
 
@@ -516,7 +509,7 @@ fun MessageItem(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (!message.fromLocal) {
-                            // All mesh diagnostics (signature, signal or hops, transport) grouped in one compact
+                            // All mesh diagnostics (signature, hops, transport) grouped in one compact
                             // run.
                             DiagnosticsRow {
                                 // XEdDSA is only set on verified broadcasts, never DMs — so this never shows on a
@@ -545,10 +538,8 @@ fun MessageItem(
                                     modifier = Modifier.size(14.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                if (message.hopsAway == 0 && !message.viaMqtt) {
-                                    Snr(message.snr)
-                                    Rssi(message.rssi)
-                                } else {
+                                // A message heard directly has its signal in the actions sheet.
+                                if (!message.isHeardDirectly) {
                                     Icon(
                                         imageVector = MeshtasticIcons.HopCount,
                                         contentDescription = null,
@@ -611,6 +602,12 @@ fun MessageItem(
     )
 }
 
+/** Only a radio we hear ourselves has a signal reading; over hops or MQTT it belongs to the last leg. */
+private val Message.isHeardDirectly: Boolean
+    get() = hopsAway == 0 && !viaMqtt
+
+private const val MUTED_BUBBLE_FADE = 0.5f
+
 /** Drag distance at which a horizontal swipe on a bubble commits to a reply. */
 private val REPLY_SWIPE_THRESHOLD = 64.dp
 
@@ -636,7 +633,7 @@ private enum class ActiveSheet {
 
 internal val MessageStatusColorKey = SemanticsPropertyKey<Color>("MessageStatusColor")
 
-/** Row grouping a received message's mesh diagnostics (signature, signal or hops, transport). */
+/** Row grouping a received message's mesh diagnostics (signature, hops, transport). */
 @Composable
 private fun DiagnosticsRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -658,7 +655,13 @@ private fun MessageStatusLabel(
 ) {
     val statusColor = messageStatusColor(status, isWarning = isWarning)
     val colorScheme = MaterialTheme.colorScheme
-    val textColor = if (statusColor == colorScheme.StatusYellow) colorScheme.StatusYellowText else statusColor
+    // The icon carries the color; the words only take one when something went wrong.
+    val textColor =
+        when {
+            isWarning -> colorScheme.StatusYellowText
+            status == MessageStatus.ERROR -> colorScheme.error
+            else -> colorScheme.onSurfaceVariant
+        }
     Row(
         modifier =
         modifier
@@ -705,16 +708,14 @@ private fun translationRowStateFor(message: Message, translationAvailable: Boole
 private fun OriginalMessageSnippet(
     message: Message,
     ourNode: Node,
+    bubbleColor: Color,
     onNavigateToOriginalMessage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val originalMessage = message.originalMessage
     if (originalMessage != null && originalMessage.packetId != 0) {
         val originalMessageNode = if (originalMessage.fromLocal) ourNode else originalMessage.node
-        // Same node-tinted treatment as the bubble (keeps onSurface text AA), but at the emphasized tint so the quoted
-        // header still reads as distinct from the bubble body below it.
-        val replyContainerColor =
-            nodeTintedContainer(Color(originalMessageNode.colors.second), fraction = NODE_TINT_EMPHASIZED)
+        val replyContainerColor = MaterialTheme.colorScheme.messageQuote(bubbleColor)
         val replyContentColor = MaterialTheme.colorScheme.onSurface
         // Rectangle shape — the outer message bubble's Surface clips to its
         // rounded corners, so the reply header inherits the correct top radii

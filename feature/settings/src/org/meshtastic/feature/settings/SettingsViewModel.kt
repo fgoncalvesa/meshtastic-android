@@ -275,7 +275,7 @@ class SettingsViewModel(
 
 /** Aggregated state for node list display settings to reduce recomposition overhead. */
 data class NodeListSettingsState(
-    val density: NodeListDensity = NodeListDensity.COMPLETE,
+    val density: NodeListDensity = NodeListDensity.SIMPLE,
     val showPower: Boolean = false,
     val showLastHeard: Boolean = false,
     val lastHeardIsRelative: Boolean = false,

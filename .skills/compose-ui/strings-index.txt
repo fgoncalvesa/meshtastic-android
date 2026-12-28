@@ -1735,6 +1735,9 @@ node_filter_only_signed
 node_filter_placeholder
 node_filter_show_ignored
 node_filter_title
+node_history_and_tests
+node_history_show_less
+node_history_show_more
 node_id
 node_incomplete
 node_incomplete_description
@@ -1760,10 +1763,13 @@ node_layout_relative_last_heard
 node_layout_section_title
 node_layout_signal_direct_only
 node_layout_signal_quality_indicator
+node_layout_simple
+node_layout_simple_description
 node_list_click_label
 node_list_help_node_details
 node_list_help_title
 node_list_long_click_label
+node_manage
 node_not_heard_on_current_lora
 node_number
 node_request_send_failed
@@ -1777,6 +1783,8 @@ node_sort_last_heard
 node_sort_title
 node_sort_via_favorite
 node_sort_via_mqtt
+node_technical_details
+node_technical_details_summary
 nodedb_reset
 nodedb_reset_warning
 ### NODES ###
@@ -1828,6 +1836,7 @@ offline_terrain_empty
 offline_terrain_manager
 offline_terrain_regional_detail
 okay
+on_map
 ### ONE ###
 one_day
 one_hour
@@ -1981,6 +1990,7 @@ radiation
 ### RADIO ###
 radio_configuration
 radio_db_cache_limit_summary
+radio_needed
 radio_setup_beacons_body
 radio_setup_beacons_headline
 radio_setup_beacons_listening
@@ -1990,6 +2000,7 @@ radio_setup_beacons_waiting
 radio_setup_done_body
 radio_setup_done_headline
 radio_setup_edit_title
+radio_setup_first_step
 radio_setup_intro_body
 radio_setup_intro_headline
 radio_setup_name_body
@@ -2258,9 +2269,18 @@ set_display_name
 set_time
 set_up_connection
 set_your_region
+### SETTINGS ###
 settings
+settings_app_data
+settings_channels_summary
+settings_name_and_icon
+settings_name_and_icon_summary
+settings_region_and_range
+settings_region_and_range_summary
 settings_search_no_results
 settings_search_placeholder
+settings_this_app
+settings_your_radio
 ### SHARE ###
 share
 share_action
@@ -2301,6 +2321,10 @@ shutdown_node_name
 shutdown_warning
 ### SIGNAL ###
 signal
+signal_in_words_bad
+signal_in_words_fair
+signal_in_words_good
+signal_in_words_none
 signal_quality
 signal_survey_delete_confirm
 signal_survey_export
@@ -2509,6 +2533,7 @@ transport_tcp
 transport_udp
 transport_usb
 triple_click_adhoc_ping
+try_demo_radio
 turbidity
 twenty_four_hours
 two_days
@@ -2580,6 +2605,7 @@ waypoint_delete
 waypoint_edit
 waypoint_new
 waypoint_received
+weather
 ### WEB ###
 web_bluetooth_unsupported
 web_database_asking_other_tab

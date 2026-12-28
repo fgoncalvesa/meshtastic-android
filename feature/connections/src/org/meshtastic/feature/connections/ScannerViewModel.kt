@@ -178,6 +178,8 @@ open class ScannerViewModel(
     val networkScanSupported: Boolean = true,
     /** Set where a USB device must be requested explicitly, as with Web Serial. */
     private val usbScanner: UsbScanner? = null,
+    /** Opens Demo Mode where the platform has a demo radio behind a gate; null where it has none to open. */
+    private val unlockDemoMode: (() -> Unit)? = null,
 ) : ViewModel() {
 
     val bluetoothSupported: Boolean by lazy(bluetoothSupportedProvider)
@@ -846,6 +848,16 @@ open class ScannerViewModel(
                 true
             }
         }
+    }
+
+    /** Whether someone with no radio can be offered the demo one. */
+    val offersDemo: Boolean
+        get() = unlockDemoMode != null || showMockTransport.value
+
+    /** Connects to the demo radio, named [name], opening its gate first: the tap is the user asking for it. */
+    fun connectToDemo(name: String) {
+        unlockDemoMode?.invoke()
+        onSelected(DeviceListEntry.Mock(name))
     }
 
     /**

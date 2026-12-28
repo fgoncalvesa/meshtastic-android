@@ -19,7 +19,6 @@ package org.meshtastic.feature.node.component
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.getString
@@ -47,15 +46,11 @@ class MuteActionGateTest {
         runComposeUiTest {
             setContent {
                 AppTheme {
-                    DeviceActions(
+                    NodeManagementSection(
                         node = remoteWithoutMetadata,
                         ourNode = nodeOn(num = 1, firmware = "2.7.18"),
-                        lastTracerouteTime = null,
-                        lastRequestNeighborsTime = null,
-                        availableLogs = emptySet(),
+                        trackedInLiveUpdate = null,
                         onAction = {},
-                        displayUnits = MeasurementSystem.METRIC,
-                        isFahrenheit = false,
                     )
                 }
             }
@@ -67,15 +62,11 @@ class MuteActionGateTest {
     fun `node detail hides mute when our firmware predates it`() = runComposeUiTest {
         setContent {
             AppTheme {
-                DeviceActions(
+                NodeManagementSection(
                     node = nodeOn(num = 2, firmware = "2.8.0"),
                     ourNode = nodeOn(num = 1, firmware = "2.7.15"),
-                    lastTracerouteTime = null,
-                    lastRequestNeighborsTime = null,
-                    availableLogs = emptySet(),
+                    trackedInLiveUpdate = null,
                     onAction = {},
-                    displayUnits = MeasurementSystem.METRIC,
-                    isFahrenheit = false,
                 )
             }
         }

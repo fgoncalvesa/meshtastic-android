@@ -63,6 +63,7 @@ import org.meshtastic.core.resources.reboot
 import org.meshtastic.core.resources.reboot_into_dfu
 import org.meshtastic.core.resources.restore_app_database
 import org.meshtastic.core.resources.set_time
+import org.meshtastic.core.resources.settings_your_radio
 import org.meshtastic.core.resources.shutdown
 import org.meshtastic.core.resources.tak_server
 import org.meshtastic.core.ui.component.ListItem
@@ -85,19 +86,50 @@ import org.meshtastic.feature.settings.radio.setup.radioSetupRowTitle
 import org.meshtastic.feature.settings.settingsPlatform
 import org.meshtastic.proto.Config.LoRaConfig.RegionCode
 
+/** What most people set on their radio: setup, name, channels and region. */
 @Composable
-fun RadioConfigItemList(
+fun YourRadioSection(
     state: RadioConfigState,
     isManaged: Boolean,
     connectionIdentity: ConnectionIdentity?,
-    isOtaCapable: Boolean = false,
-    onRouteClick: (Enum<*>) -> Unit = {},
-    onImport: () -> Unit = {},
-    onExport: () -> Unit = {},
-    databaseBackupAvailable: Boolean = true,
-    onBackupDatabase: () -> Unit = {},
-    onRestoreDatabase: () -> Unit = {},
-    destNum: Int? = null,
+    onRouteClick: (Enum<*>) -> Unit,
+    onNavigate: (Route) -> Unit,
+) {
+    val waiting = state.responseState.isWaiting()
+    val enabled = radioActionRowsEnabled(state.connected, waiting, isManaged)
+    val readable = radioConfigRowsReadable(state.connected, state.isLocal, waiting, isManaged)
+    val title = if (state.isLocal) Res.string.settings_your_radio else Res.string.configuration
+
+    ExpressiveSection(title = stringResource(title)) {
+        if (isManaged) {
+            ManagedMessage()
+        } else if (!state.connected && state.isLocal) {
+            Text(
+                text = stringResource(Res.string.connect_radio_to_change_settings),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (state.isLocal) {
+            SetUpRadioContent(state.radioConfig.lora?.region, enabled, connectionIdentity, onNavigate)
+        }
+        ConfigRoute.radioConfigRoutes.forEach { ConfigRouteRow(it, readable, onRouteClick) }
+    }
+}
+
+/** The settings few people need, at the end of the page: security, device, modules, maintenance and backups. */
+@Composable
+fun AdvancedRadioSections(
+    state: RadioConfigState,
+    isManaged: Boolean,
+    isOtaCapable: Boolean,
+    onRouteClick: (Enum<*>) -> Unit,
+    onImport: () -> Unit,
+    onExport: () -> Unit,
+    databaseBackupAvailable: Boolean,
+    onBackupDatabase: () -> Unit,
+    onRestoreDatabase: () -> Unit,
+    destNum: Int?,
     onNavigate: (Route) -> Unit,
 ) {
     val waiting = state.responseState.isWaiting()
@@ -105,31 +137,21 @@ fun RadioConfigItemList(
     val readable = radioConfigRowsReadable(state.connected, state.isLocal, waiting, isManaged)
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ExpressiveSection(title = stringResource(Res.string.configuration)) {
+        ExpressiveSection(title = stringResource(Res.string.advanced_title)) {
             if (isManaged) {
                 ManagedMessage()
-            } else if (!state.connected && state.isLocal) {
-                Text(
-                    text = stringResource(Res.string.connect_radio_to_change_settings),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+            ConfigRouteRow(ConfigRoute.SECURITY, readable, onRouteClick)
+            DeviceAndModuleRows(readable, onNavigate)
             if (state.isLocal) {
-                SetUpRadioContent(state.radioConfig.lora?.region, enabled, connectionIdentity, onNavigate)
-            }
-            RadioConfigContent(readable, onRouteClick)
-            DeviceConfigContent(readable, onNavigate)
-            ModuleSettingsContent(readable, onNavigate)
-            if (!state.isLocal && destNum != null) {
+                MaintenanceRows(isOtaCapable, enabled, onNavigate)
+            } else if (destNum != null) {
                 RemoteContactsRow(enabled = enabled, onClick = { onNavigate(SettingsRoute.RemoteContacts(destNum)) })
             }
             AdministrationContent(enabled, onNavigate)
         }
-
         if (state.isLocal) {
             BackupRestoreSection(
-                isManaged = isManaged,
                 enabled = enabled,
                 onImport = onImport,
                 onExport = onExport,
@@ -137,7 +159,6 @@ fun RadioConfigItemList(
                 onBackupDatabase = onBackupDatabase,
                 onRestoreDatabase = onRestoreDatabase,
             )
-            AdvancedSection(isManaged, isOtaCapable, enabled, onNavigate)
         }
     }
 }
@@ -151,15 +172,14 @@ internal fun radioActionRowsEnabled(connected: Boolean, isWaiting: Boolean, isMa
     connected && !isWaiting && !isManaged
 
 @Composable
-private fun ColumnScope.RadioConfigContent(enabled: Boolean, onRouteClick: (Enum<*>) -> Unit) {
-    ConfigRoute.radioConfigRoutes.forEach {
-        ListItem(
-            text = stringResource(it.title),
-            leadingIcon = it.icon?.let { res -> vectorResource(res) },
-            enabled = enabled,
-        ) {
-            onRouteClick(it)
-        }
+private fun ColumnScope.ConfigRouteRow(route: ConfigRoute, enabled: Boolean, onRouteClick: (Enum<*>) -> Unit) {
+    ListItem(
+        text = stringResource(route.title),
+        supportingText = route.summary?.let { stringResource(it) },
+        leadingIcon = route.icon?.let { vectorResource(it) },
+        enabled = enabled,
+    ) {
+        onRouteClick(route)
     }
 }
 
@@ -182,7 +202,7 @@ private fun ColumnScope.SetUpRadioContent(
 }
 
 @Composable
-private fun ColumnScope.DeviceConfigContent(enabled: Boolean, onNavigate: (Route) -> Unit) {
+private fun ColumnScope.DeviceAndModuleRows(enabled: Boolean, onNavigate: (Route) -> Unit) {
     ListItem(
         text = stringResource(Res.string.device_configuration),
         leadingIcon = MeshtasticIcons.AppSettingsAlt,
@@ -191,10 +211,6 @@ private fun ColumnScope.DeviceConfigContent(enabled: Boolean, onNavigate: (Route
     ) {
         onNavigate(SettingsRoute.DeviceConfiguration)
     }
-}
-
-@Composable
-private fun ColumnScope.ModuleSettingsContent(enabled: Boolean, onNavigate: (Route) -> Unit) {
     ListItem(
         text = stringResource(Res.string.module_settings),
         leadingIcon = MeshtasticIcons.Settings,
@@ -207,7 +223,6 @@ private fun ColumnScope.ModuleSettingsContent(enabled: Boolean, onNavigate: (Rou
 
 @Composable
 private fun BackupRestoreSection(
-    isManaged: Boolean,
     enabled: Boolean,
     onImport: () -> Unit,
     onExport: () -> Unit,
@@ -216,10 +231,6 @@ private fun BackupRestoreSection(
     onRestoreDatabase: () -> Unit,
 ) {
     ExpressiveSection(title = stringResource(Res.string.backup_restore)) {
-        if (isManaged) {
-            ManagedMessage()
-        }
-
         ListItem(
             text = stringResource(Res.string.import_configuration),
             leadingIcon = MeshtasticIcons.Download,
@@ -270,54 +281,48 @@ private fun ColumnScope.AdministrationContent(enabled: Boolean, onNavigate: (Rou
 }
 
 @Composable
-private fun AdvancedSection(isManaged: Boolean, isOtaCapable: Boolean, enabled: Boolean, onNavigate: (Route) -> Unit) {
-    ExpressiveSection(title = stringResource(Res.string.advanced_title)) {
-        if (isManaged) {
-            ManagedMessage()
-        }
-
-        if (isOtaCapable && settingsPlatform.firmware) {
-            ListItem(
-                text = stringResource(Res.string.firmware_update_title),
-                leadingIcon = MeshtasticIcons.SystemUpdate,
-                enabled = enabled,
-                onClick = { onNavigate(FirmwareRoute.FirmwareUpdate) },
-            )
-        }
-
+private fun ColumnScope.MaintenanceRows(isOtaCapable: Boolean, enabled: Boolean, onNavigate: (Route) -> Unit) {
+    if (isOtaCapable && settingsPlatform.firmware) {
         ListItem(
-            text = stringResource(Res.string.clean_node_database_title),
-            leadingIcon = MeshtasticIcons.CleaningServices,
+            text = stringResource(Res.string.firmware_update_title),
+            leadingIcon = MeshtasticIcons.SystemUpdate,
             enabled = enabled,
-            onClick = { onNavigate(SettingsRoute.CleanNodeDb) },
-        )
-
-        if (settingsPlatform.tak) {
-            ListItem(
-                text = stringResource(Res.string.tak_server),
-                leadingIcon = MeshtasticIcons.Settings,
-                enabled = enabled,
-                onClick = { onNavigate(SettingsRoute.TakServer) },
-            )
-        }
-
-        if (settingsPlatform.localMeshDiscovery) {
-            ListItem(
-                text = stringResource(Res.string.discovery_local_mesh),
-                leadingIcon = MeshtasticIcons.PermScanWifi,
-                enabled = enabled,
-                onClick = { onNavigate(DiscoveryRoute.DiscoveryGraph) },
-            )
-        }
-
-        // Always enabled so logs stay reachable with no radio attached. Anything on this route that
-        // is NOT read-only must gate itself: it does not inherit `enabled` (see DisplayMirrorViewModel).
-        ListItem(
-            text = stringResource(Res.string.debug_panel),
-            leadingIcon = MeshtasticIcons.BugReport,
-            onClick = { onNavigate(SettingsRoute.DebugPanel) },
+            onClick = { onNavigate(FirmwareRoute.FirmwareUpdate) },
         )
     }
+
+    ListItem(
+        text = stringResource(Res.string.clean_node_database_title),
+        leadingIcon = MeshtasticIcons.CleaningServices,
+        enabled = enabled,
+        onClick = { onNavigate(SettingsRoute.CleanNodeDb) },
+    )
+
+    if (settingsPlatform.tak) {
+        ListItem(
+            text = stringResource(Res.string.tak_server),
+            leadingIcon = MeshtasticIcons.Settings,
+            enabled = enabled,
+            onClick = { onNavigate(SettingsRoute.TakServer) },
+        )
+    }
+
+    if (settingsPlatform.localMeshDiscovery) {
+        ListItem(
+            text = stringResource(Res.string.discovery_local_mesh),
+            leadingIcon = MeshtasticIcons.PermScanWifi,
+            enabled = enabled,
+            onClick = { onNavigate(DiscoveryRoute.DiscoveryGraph) },
+        )
+    }
+
+    // Always enabled so logs stay reachable with no radio attached. Anything on this route that
+    // is NOT read-only must gate itself: it does not inherit `enabled` (see DisplayMirrorViewModel).
+    ListItem(
+        text = stringResource(Res.string.debug_panel),
+        leadingIcon = MeshtasticIcons.BugReport,
+        onClick = { onNavigate(SettingsRoute.DebugPanel) },
+    )
 }
 
 enum class AdminRoute(val icon: DrawableResource, val title: StringResource) {

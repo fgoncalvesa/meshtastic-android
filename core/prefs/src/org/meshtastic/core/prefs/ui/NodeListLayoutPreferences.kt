@@ -38,7 +38,7 @@ enum class NodeListLayoutPreferences(val key: String, val defaultBoolean: Boolea
 
     companion object {
         private const val DENSITY_KEY = "node-list-density"
-        val DEFAULT_DENSITY = NodeListDensity.COMPLETE.name
+        val DEFAULT_DENSITY = NodeListDensity.SIMPLE.name
 
         val KEY_DENSITY = stringPrefsKey(DENSITY_KEY)
         val KEY_SHOW_POWER = booleanPrefsKey(SHOULD_SHOW_POWER.key)

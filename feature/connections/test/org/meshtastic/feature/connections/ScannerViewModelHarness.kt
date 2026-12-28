@@ -128,6 +128,7 @@ class ScannerViewModelHarness(val testDispatcher: TestDispatcher = UnconfinedTes
         networkSupported: Boolean = true,
         networkScanSupported: Boolean = true,
         usbScanner: UsbScanner? = null,
+        unlockDemoMode: (() -> Unit)? = null,
     ): ScannerViewModel = ScannerViewModel(
         serviceRepository = serviceRepository,
         radioController = radioController,
@@ -146,6 +147,7 @@ class ScannerViewModelHarness(val testDispatcher: TestDispatcher = UnconfinedTes
         networkSupported = networkSupported,
         networkScanSupported = networkScanSupported,
         usbScanner = usbScanner,
+        unlockDemoMode = unlockDemoMode,
     )
 
     /**

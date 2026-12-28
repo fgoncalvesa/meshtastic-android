@@ -65,15 +65,15 @@ class AndroidRadioLinks(
     /**
      * Demo Mode gate.
      *
-     * Debug builds and Firebase Test Lab get it unconditionally. Release builds get it only after the hidden-features
-     * gesture (five taps on the Settings app-version row), the process-scoped unlock that also reveals the
-     * firmware-excluded module screens, so a Play reviewer with no LoRa hardware can still reach Demo Mode.
+     * Debug builds and Firebase Test Lab get it unconditionally. Release builds get it only once the user asks for it,
+     * with "Try the demo radio" on the Connect screen or the hidden-features gesture (five taps on the Settings
+     * app-version row), so a deep link alone can never select a fake radio.
      */
     override val mockTransportEnabled: StateFlow<Boolean> =
         if (buildConfigProvider.isDebug || isFirebaseTestLab(application)) {
             MutableStateFlow(true)
         } else {
-            hiddenFeaturesUnlock.unlocked
+            hiddenFeaturesUnlock.demoMode
         }
 
     /** Probed once: the asset is baked into the APK. Empty counts as absent, as in [replayFrames]. */

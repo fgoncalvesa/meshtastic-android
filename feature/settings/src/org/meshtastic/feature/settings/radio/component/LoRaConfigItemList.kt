@@ -59,7 +59,6 @@ import org.meshtastic.core.resources.config_lora_coding_rate_preset_default
 import org.meshtastic.core.resources.config_lora_modem_preset_licensed_summary
 import org.meshtastic.core.resources.config_lora_modem_preset_summary
 import org.meshtastic.core.resources.config_lora_region_summary
-import org.meshtastic.core.resources.lora
 import org.meshtastic.core.resources.options
 import org.meshtastic.core.resources.schema_lora_bandwidth
 import org.meshtastic.core.resources.schema_lora_channel_num
@@ -85,6 +84,7 @@ import org.meshtastic.core.resources.schema_lora_tx_power
 import org.meshtastic.core.resources.schema_lora_tx_power_description
 import org.meshtastic.core.resources.schema_lora_use_preset
 import org.meshtastic.core.resources.schema_lora_use_preset_description
+import org.meshtastic.core.resources.settings_region_and_range
 import org.meshtastic.core.resources.slot_auto
 import org.meshtastic.core.ui.component.DropDownItem
 import org.meshtastic.core.ui.component.DropDownPreference
@@ -180,7 +180,7 @@ fun LoRaConfigScreen(
 
     if (primarySettings == null) {
         RadioConfigScreenList(
-            title = stringResource(Res.string.lora),
+            title = stringResource(Res.string.settings_region_and_range),
             onBack = onBack,
             configState = rememberConfigState(initialValue = loraConfig),
             enabled = false,
@@ -214,7 +214,7 @@ fun LoRaConfigScreen(
     }
 
     RadioConfigScreenList(
-        title = stringResource(Res.string.lora),
+        title = stringResource(Res.string.settings_region_and_range),
         onBack = onBack,
         configState = formState,
         enabled = state.connected,

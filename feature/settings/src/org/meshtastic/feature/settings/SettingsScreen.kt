@@ -43,11 +43,9 @@ import org.meshtastic.core.navigation.FirmwareRoute
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.WifiProvisionRoute
-import org.meshtastic.core.repository.ConnectionIdentity
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.app_functions_settings
 import org.meshtastic.core.resources.app_functions_settings_summary
-import org.meshtastic.core.resources.app_settings
 import org.meshtastic.core.resources.bottom_nav_settings
 import org.meshtastic.core.resources.device_links
 import org.meshtastic.core.resources.filter_settings
@@ -61,6 +59,8 @@ import org.meshtastic.core.resources.permission_blocked_in_browser_notice
 import org.meshtastic.core.resources.preferences_language
 import org.meshtastic.core.resources.preferences_system_default
 import org.meshtastic.core.resources.pt_BR
+import org.meshtastic.core.resources.settings_app_data
+import org.meshtastic.core.resources.settings_this_app
 import org.meshtastic.core.resources.supportedLocaleTags
 import org.meshtastic.core.resources.theme
 import org.meshtastic.core.resources.units
@@ -99,19 +99,17 @@ import org.meshtastic.feature.settings.component.UnitsOption
 import org.meshtastic.feature.settings.component.UnitsPickerDialog
 import org.meshtastic.feature.settings.navigation.ConfigRoute
 import org.meshtastic.feature.settings.navigation.ModuleRoute
-import org.meshtastic.feature.settings.radio.DatabaseBackupActions
-import org.meshtastic.feature.settings.radio.DeviceProfileTransfer
-import org.meshtastic.feature.settings.radio.RadioConfigItemList
-import org.meshtastic.feature.settings.radio.RadioConfigState
+import org.meshtastic.feature.settings.radio.AdvancedRadioSections
 import org.meshtastic.feature.settings.radio.RadioConfigViewModel
+import org.meshtastic.feature.settings.radio.YourRadioSection
 import org.meshtastic.feature.settings.radio.rememberDatabaseBackupActions
 import org.meshtastic.feature.settings.radio.rememberDeviceProfileTransfer
 import org.meshtastic.feature.settings.search.SettingsSearchBar
 import org.meshtastic.feature.settings.search.SettingsSearchViewModel
 
 /**
- * The Settings tab on every platform: radio configuration, then this app's own settings while the local node is
- * selected. [settingsPlatform] decides which rows the shell can serve.
+ * The Settings tab on every platform: the radio's everyday settings, this app's own settings while the local node is
+ * selected, help, and then everything advanced. [settingsPlatform] decides which rows the shell can serve.
  */
 @Composable
 fun SettingsScreen(
@@ -162,60 +160,43 @@ fun SettingsScreen(
                     // too.
                     includeAppLocal = state.isLocal,
                 )
-                RadioConfigSection(
+                val onRouteClick = { route: Enum<*> -> route.settingsRoute()?.let(onNavigate) ?: Unit }
+                val isManaged = localConfig.security?.is_managed ?: false
+                YourRadioSection(
                     state = state,
-                    isManaged = localConfig.security?.is_managed ?: false,
+                    isManaged = isManaged,
                     connectionIdentity = connectionIdentity,
-                    isOtaCapable = isOtaCapable,
-                    destNum = destNode?.num,
-                    databaseBackup = databaseBackup,
-                    profileTransfer = profileTransfer,
+                    onRouteClick = onRouteClick,
                     onNavigate = onNavigate,
                 )
-                if (state.isLocal) {
-                    AppSettingsSections(
-                        ui = appSettingsUi(settingsViewModel, radioConfigViewModel),
-                        onNavigate = onNavigate,
-                    )
-                }
+                val appSettings = if (state.isLocal) appSettingsUi(settingsViewModel, radioConfigViewModel) else null
+                if (appSettings != null) AppSettingsSections(ui = appSettings, onNavigate = onNavigate)
                 HelpSection(isLocal = state.isLocal, onNavigate = onNavigate)
+                if (appSettings != null) AppInfo(ui = appSettings, onNavigate = onNavigate)
+                AdvancedRadioSections(
+                    state = state,
+                    isManaged = isManaged,
+                    isOtaCapable = isOtaCapable,
+                    onRouteClick = onRouteClick,
+                    onImport = profileTransfer.onImport,
+                    onExport = profileTransfer.onExport,
+                    databaseBackupAvailable = databaseBackup.available,
+                    onBackupDatabase = databaseBackup.onBackup,
+                    onRestoreDatabase = databaseBackup.onRestore,
+                    destNum = destNode?.num,
+                    onNavigate = onNavigate,
+                )
+                if (appSettings != null) AppDataSection(ui = appSettings)
             }
             ListScrollbar(scrollState)
         }
     }
 }
 
-@Composable
-private fun RadioConfigSection(
-    state: RadioConfigState,
-    isManaged: Boolean,
-    connectionIdentity: ConnectionIdentity?,
-    isOtaCapable: Boolean,
-    destNum: Int?,
-    databaseBackup: DatabaseBackupActions,
-    profileTransfer: DeviceProfileTransfer,
-    onNavigate: (Route) -> Unit,
-) {
-    RadioConfigItemList(
-        state = state,
-        isManaged = isManaged,
-        connectionIdentity = connectionIdentity,
-        isOtaCapable = isOtaCapable,
-        onRouteClick = { route ->
-            when (route) {
-                is ConfigRoute -> route.route
-                is ModuleRoute -> route.route
-                else -> null
-            }?.let(onNavigate)
-        },
-        databaseBackupAvailable = databaseBackup.available,
-        onBackupDatabase = databaseBackup.onBackup,
-        onRestoreDatabase = databaseBackup.onRestore,
-        destNum = destNum,
-        onNavigate = onNavigate,
-        onImport = profileTransfer.onImport,
-        onExport = profileTransfer.onExport,
-    )
+private fun Enum<*>.settingsRoute(): Route? = when (this) {
+    is ConfigRoute -> route
+    is ModuleRoute -> route
+    else -> null
 }
 
 /** This app's own settings, read from and written to the two view models the screen holds. */
@@ -323,7 +304,9 @@ private fun ColumnScope.AppSettingsSections(ui: AppSettingsUi, onNavigate: (Rout
         inBrowser = settingsPlatform.browserPermissions,
     )
 
-    ExpressiveSection(title = stringResource(Res.string.app_settings)) {
+    ExpressiveSection(title = stringResource(Res.string.settings_this_app)) {
+        AppearanceItems(ui.appearance, actions)
+        AppScreenLinks(appFunctionsAvailable = actions.appFunctionsAvailable, onNavigate = onNavigate)
         PrivacySettingsContent(
             analyticsAvailable = actions.analyticsAvailable,
             analyticsEnabled = ui.analyticsEnabled,
@@ -342,21 +325,6 @@ private fun ColumnScope.AppSettingsSections(ui: AppSettingsUi, onNavigate: (Rout
                 Res.string.location_precise_blocked_toast
             },
         )
-        AppearanceItems(ui.appearance, actions)
-        if (settingsPlatform.databasePerDevice) {
-            CacheLimitPreference(
-                cacheLimit = ui.cacheLimit,
-                onCheckEvictionCount = ui.onCheckEvictionCount,
-                onSetCacheLimit = ui.onSetCacheLimit,
-            )
-        }
-        DataExportItems(
-            nodeShortName = ui.nodeShortName,
-            onExportRangeTest = ui.onExportRangeTest,
-            onExportData = ui.onExportData,
-            onExportNodeDb = ui.onExportNodeDb,
-        )
-        AppScreenLinks(appFunctionsAvailable = actions.appFunctionsAvailable, onNavigate = onNavigate)
     }
 
     if (settingsPlatform.notificationToggles) {
@@ -375,7 +343,11 @@ private fun ColumnScope.AppSettingsSections(ui: AppSettingsUi, onNavigate: (Rout
             permission = rememberNotificationPermissionState(),
         )
     }
+}
 
+@Composable
+private fun AppInfo(ui: AppSettingsUi, onNavigate: (Route) -> Unit) {
+    val actions = rememberPlatformSettingsActions()
     AppInfoSection(
         appVersionName = ui.appVersionName,
         hiddenFeaturesUnlocked = ui.hiddenFeaturesUnlocked,
@@ -386,6 +358,26 @@ private fun ColumnScope.AppSettingsSections(ui: AppSettingsUi, onNavigate: (Rout
         onNavigateToAbout = { onNavigate(SettingsRoute.About) },
         onPlayChirpyHop = { onNavigate(FirmwareRoute.ChirpyHop) },
     )
+}
+
+/** What the app keeps on this device, and saving a copy of it. */
+@Composable
+private fun AppDataSection(ui: AppSettingsUi) {
+    ExpressiveSection(title = stringResource(Res.string.settings_app_data)) {
+        if (settingsPlatform.databasePerDevice) {
+            CacheLimitPreference(
+                cacheLimit = ui.cacheLimit,
+                onCheckEvictionCount = ui.onCheckEvictionCount,
+                onSetCacheLimit = ui.onSetCacheLimit,
+            )
+        }
+        DataExportItems(
+            nodeShortName = ui.nodeShortName,
+            onExportRangeTest = ui.onExportRangeTest,
+            onExportData = ui.onExportData,
+            onExportNodeDb = ui.onExportNodeDb,
+        )
+    }
 }
 
 @Composable

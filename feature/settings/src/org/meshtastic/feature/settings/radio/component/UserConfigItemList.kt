@@ -53,12 +53,12 @@ import org.meshtastic.core.resources.ham_long_name_summary
 import org.meshtastic.core.resources.hardware_model
 import org.meshtastic.core.resources.long_name
 import org.meshtastic.core.resources.node_id
+import org.meshtastic.core.resources.settings_name_and_icon
 import org.meshtastic.core.resources.short_name
 import org.meshtastic.core.resources.status_message
 import org.meshtastic.core.resources.status_message_summary
 import org.meshtastic.core.resources.unmessageable
 import org.meshtastic.core.resources.unmonitored_or_infrastructure
-import org.meshtastic.core.resources.user
 import org.meshtastic.core.resources.user_config
 import org.meshtastic.core.ui.component.EditTextPreference
 import org.meshtastic.core.ui.component.RegularPreference
@@ -123,7 +123,7 @@ fun UserConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, focusS
     val validNames = validLongName && validShortName
 
     RadioConfigScreenList(
-        title = stringResource(Res.string.user),
+        title = stringResource(Res.string.settings_name_and_icon),
         onBack = onBack,
         configState = formState,
         enabled = state.connected && validNames,

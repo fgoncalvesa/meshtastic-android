@@ -64,8 +64,8 @@ class NodeListLayoutPrefsTest {
     // Density defaults and round-trip
 
     @Test
-    fun `nodeListDensity defaults to COMPLETE`() = testScope.runTest {
-        assertEquals(NodeListDensity.COMPLETE.name, prefs.nodeListDensity.value)
+    fun `nodeListDensity defaults to SIMPLE`() = testScope.runTest {
+        assertEquals(NodeListDensity.SIMPLE.name, prefs.nodeListDensity.value)
     }
 
     @Test

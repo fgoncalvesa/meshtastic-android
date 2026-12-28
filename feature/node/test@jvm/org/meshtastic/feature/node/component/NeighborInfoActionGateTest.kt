@@ -18,12 +18,14 @@ package org.meshtastic.feature.node.component
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.getString
 import org.meshtastic.core.resources.neighbor_info
+import org.meshtastic.core.resources.node_history_show_more
 import org.meshtastic.core.ui.theme.AppTheme
 import kotlin.test.Test
 
@@ -48,6 +50,8 @@ class NeighborInfoActionGateTest {
             }
         }
 
+        // Requests this node has no data for yet are behind the button.
+        onNodeWithText(getString(Res.string.node_history_show_more)).performClick()
         val row = onNodeWithText(getString(Res.string.neighbor_info))
         if (canRequestNeighborInfo) row.assertExists() else row.assertDoesNotExist()
     }

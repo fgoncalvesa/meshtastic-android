@@ -41,6 +41,7 @@ import org.meshtastic.core.resources.easily_set_up_private_mesh_networks
 import org.meshtastic.core.resources.get_started
 import org.meshtastic.core.resources.intro_welcome
 import org.meshtastic.core.resources.meshtastic
+import org.meshtastic.core.resources.radio_needed
 import org.meshtastic.core.resources.share_your_location_in_real_time
 import org.meshtastic.core.resources.stay_connected_anywhere
 import org.meshtastic.core.resources.track_and_share_locations
@@ -99,6 +100,12 @@ internal fun WelcomeScreen(onGetStarted: () -> Unit) {
             Text(
                 text = stringResource(Res.string.meshtastic),
                 style = MaterialTheme.typography.headlineLargeEmphasized,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(Res.string.radio_needed),
+                modifier = Modifier.padding(top = 16.dp),
+                style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(32.dp))

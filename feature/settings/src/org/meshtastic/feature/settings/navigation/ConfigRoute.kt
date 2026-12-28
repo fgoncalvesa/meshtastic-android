@@ -40,6 +40,11 @@ import org.meshtastic.core.resources.network
 import org.meshtastic.core.resources.position
 import org.meshtastic.core.resources.power
 import org.meshtastic.core.resources.security
+import org.meshtastic.core.resources.settings_channels_summary
+import org.meshtastic.core.resources.settings_name_and_icon
+import org.meshtastic.core.resources.settings_name_and_icon_summary
+import org.meshtastic.core.resources.settings_region_and_range
+import org.meshtastic.core.resources.settings_region_and_range_summary
 import org.meshtastic.core.resources.user
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.DeviceMetadata
@@ -51,10 +56,29 @@ enum class ConfigRoute(
     val type: Int = 0,
     // Keep in sync with routes that issue multiple get requests; only single-response reads retain late responses.
     val hasReadFanOut: Boolean = false,
+    /** What the row leads to, for the settings people look for first. */
+    val summary: StringResource? = null,
+    /** The name this page has in the Meshtastic guides, so search still finds it. */
+    val searchKeywords: StringResource? = null,
 ) {
     // Reads the owner and, on capable firmware, the status message module config.
-    USER(Res.string.user, SettingsRoute.User, Res.drawable.ic_person, 0, hasReadFanOut = true),
-    CHANNELS(Res.string.channels, SettingsRoute.ChannelConfig, Res.drawable.ic_list, 0, hasReadFanOut = true),
+    USER(
+        Res.string.settings_name_and_icon,
+        SettingsRoute.User,
+        Res.drawable.ic_person,
+        0,
+        hasReadFanOut = true,
+        summary = Res.string.settings_name_and_icon_summary,
+        searchKeywords = Res.string.user,
+    ),
+    CHANNELS(
+        Res.string.channels,
+        SettingsRoute.ChannelConfig,
+        Res.drawable.ic_list,
+        0,
+        hasReadFanOut = true,
+        summary = Res.string.settings_channels_summary,
+    ),
     DEVICE(
         Res.string.device,
         SettingsRoute.Device,
@@ -82,11 +106,13 @@ enum class ConfigRoute(
         AdminMessage.ConfigType.DISPLAY_CONFIG.value,
     ),
     LORA(
-        Res.string.lora,
+        Res.string.settings_region_and_range,
         SettingsRoute.LoRa,
         Res.drawable.ic_cell_tower,
         AdminMessage.ConfigType.LORA_CONFIG.value,
         hasReadFanOut = true,
+        summary = Res.string.settings_region_and_range_summary,
+        searchKeywords = Res.string.lora,
     ),
     BLUETOOTH(
         Res.string.bluetooth,
@@ -116,9 +142,10 @@ enum class ConfigRoute(
             }
         }
 
-        val radioConfigRoutes = listOf(USER, LORA, CHANNELS, SECURITY)
+        /** What most people set on their radio. */
+        val radioConfigRoutes = listOf(USER, CHANNELS, LORA)
 
         fun deviceConfigRoutes(metadata: DeviceMetadata?): List<ConfigRoute> =
-            filterExcludedFrom(metadata) - radioConfigRoutes
+            filterExcludedFrom(metadata) - radioConfigRoutes - SECURITY
     }
 }
