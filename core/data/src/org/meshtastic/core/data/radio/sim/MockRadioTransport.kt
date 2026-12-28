@@ -764,7 +764,9 @@ class MockRadioTransport(scope: CoroutineScope, val address: String) : VirtualRa
         Data.Builder()
             .also { wb ->
                 wb.portnum = PortNum.ROUTING_APP
-                wb.payload = Routing.Builder().build().encode().toByteString()
+                // Set explicitly, as firmware does: a Routing with no field set reads as no answer at all.
+                wb.payload =
+                    Routing.Builder().also { rb -> rb.error_reason = Routing.Error.NONE }.build().encode().toByteString()
                 wb.request_id = msgId
             }
             .build(),
@@ -812,14 +814,18 @@ class MockRadioTransport(scope: CoroutineScope, val address: String) : VirtualRa
         publish(p)
     }
 
-    // / Send a fake ack packet back if the sender asked for want_ack
+    /**
+     * Acks a packet that asked for it, from the node firmware would name: the addressee for a direct message, our own
+     * radio for a broadcast, where hearing another node repeat it is the only proof there is.
+     */
     private fun sendFakeAck(pr: ToRadio) {
         val packet = pr.packet ?: return
         transportScope.handledLaunch {
             delay(ACK_DELAY)
             lifecycle.runIfOpen {
-                val directPeer = scenario.peers[scenario.directPeerIndex]
-                publish(makeAck(directPeer.num, packet.from, packet.id))
+                val isBroadcast = packet.to == BROADCAST_ADDR || packet.to == 0
+                val ackFrom = if (isBroadcast) scenario.myNode else packet.to
+                publish(makeAck(ackFrom, packet.from, packet.id))
             }
         }
     }

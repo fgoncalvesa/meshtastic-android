@@ -21,6 +21,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -133,6 +134,25 @@ class ContactsSelectionToolbarTest {
 
         onNodeWithContentDescription("Mute selected").assertExists()
         onNodeWithContentDescription("Pin").assertExists()
+    }
+
+    @Test
+    fun mutingStartsOnAlwaysAndDoesNotOfferUnmute() = runComposeUiTest {
+        showContacts(ContactSettings(contactKey = channelKey))
+
+        onNodeWithContentDescription("Mute selected").performClick()
+
+        onNodeWithText("Always").assertIsSelected()
+        onNodeWithText("Unmute").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMutedConversationStartsOnUnmute() = runComposeUiTest {
+        showContacts(ContactSettings(contactKey = channelKey, muteUntil = Long.MAX_VALUE))
+
+        onNodeWithContentDescription("Unmute selected").performClick()
+
+        onNodeWithText("Unmute").assertIsSelected()
     }
 
     private companion object {

@@ -229,10 +229,12 @@ internal fun CandidateCard(
     var confirming by rememberSaveable { mutableStateOf<RemoteContactAction?>(null) }
     confirming?.let { action ->
         val ignore = action == RemoteContactAction.IGNORE
+        val actionName =
+            stringResource(if (ignore) Res.string.remote_contacts_ignore else Res.string.remote_contacts_remove)
         WarningDialog(
             icon = if (ignore) MeshtasticIcons.DoDisturb else MeshtasticIcons.PersonOff,
-            title =
-            stringResource(if (ignore) Res.string.remote_contacts_ignore else Res.string.remote_contacts_remove),
+            title = actionName,
+            confirmText = actionName,
             text = {
                 val body =
                     if (ignore) Res.string.remote_contacts_ignore_confirm else Res.string.remote_contacts_remove_confirm

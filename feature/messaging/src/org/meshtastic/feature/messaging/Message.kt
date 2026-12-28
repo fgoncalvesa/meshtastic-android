@@ -348,6 +348,9 @@ fun MessageScreen(
             }
         }
 
+    // Whatever the user just sent should be on screen, however far back they had scrolled to read.
+    val scrollToNewest: () -> Unit = { coroutineScope.launch { listState.animateScrollToItem(0) } }
+
     val onEvent: (MessageScreenEvent) -> Unit =
         remember(viewModel, contactKey, messageInputState, ourNode) {
             fun handle(event: MessageScreenEvent) {
@@ -357,6 +360,7 @@ fun MessageScreen(
                         if (event.replyingToPacketId != null) replyingToPacketId = null
                         messageInputState.clearText()
                         viewModel.clearDraftMessage()
+                        scrollToNewest()
                     }
 
                     is MessageScreenEvent.SendReaction ->
@@ -505,7 +509,10 @@ fun MessageScreen(
                                     action = action,
                                     messageInputState = messageInputState,
                                     // Not a SendMessage event: that clears whatever is being typed.
-                                    onSendMessage = { text -> viewModel.sendMessage(text, contactKey) },
+                                    onSendMessage = { text ->
+                                        viewModel.sendMessage(text, contactKey)
+                                        scrollToNewest()
+                                    },
                                 )
                             },
                         )

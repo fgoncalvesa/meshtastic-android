@@ -49,6 +49,7 @@ fun EntryProviderScope<NavKey>.contactsGraph(
     backStack: NavBackStack<NavKey>,
     scrollToTopEvents: Flow<ScrollToTopEvent> = MutableSharedFlow(),
     onHandleDeepLink: (CommonUri, onInvalid: () -> Unit) -> Unit,
+    onNavigateToConnections: () -> Unit = {},
     panelOpener: PanelOpener? = null,
 ) {
     entry<ContactsRoute.Contacts>(metadata = { ListDetailSceneStrategy.listPane() }) {
@@ -56,6 +57,7 @@ fun EntryProviderScope<NavKey>.contactsGraph(
             backStack = backStack,
             scrollToTopEvents = scrollToTopEvents,
             onHandleDeepLink = onHandleDeepLink,
+            onNavigateToConnections = onNavigateToConnections,
         )
     }
 
@@ -100,10 +102,12 @@ fun ContactsEntryContent(
     backStack: NavBackStack<NavKey>,
     scrollToTopEvents: Flow<ScrollToTopEvent>,
     onHandleDeepLink: (CommonUri, onInvalid: () -> Unit) -> Unit,
+    onNavigateToConnections: () -> Unit = {},
 ) {
     AdaptiveContactsScreen(
         backStack = backStack,
         scrollToTopEvents = scrollToTopEvents,
         onHandleDeepLink = onHandleDeepLink,
+        onNavigateToConnections = onNavigateToConnections,
     )
 }

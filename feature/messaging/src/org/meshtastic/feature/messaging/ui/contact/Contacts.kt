@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -161,6 +162,7 @@ fun ContactsScreen(
     onNavigateToFilterSettings: () -> Unit,
     scrollToTopEvents: Flow<ScrollToTopEvent>?,
     activeContactKey: String?,
+    onNavigateToConnections: () -> Unit = {},
 ) {
     val showToast = rememberShowToastResource()
     val scope = rememberCoroutineScope()
@@ -316,6 +318,11 @@ fun ContactsScreen(
                 )
             }
 
+            if (contacts.isEmpty() && connectionState !is ConnectionState.Connected) {
+                ConversationsEmptyState(onNavigateToConnections)
+                return@Column
+            }
+
             val collapsedSections by viewModel.collapsedSections.collectAsStateWithLifecycle()
 
             val mutedLabel = stringResource(Res.string.contact_muted_snackbar)
@@ -390,26 +397,27 @@ private fun MuteNotificationsDialog(
     onDismiss: () -> Unit,
     onConfirm: (Long) -> Unit, // Lambda to handle the confirmed mute duration
 ) {
-    // Options for mute duration
-    val muteOptions = remember {
-        listOf(
-            Res.string.unmute to 0L,
-            Res.string.mute_8_hours to TimeConstants.EIGHT_HOURS.inWholeMilliseconds,
-            Res.string.mute_1_week to 7.days.inWholeMilliseconds,
-            Res.string.mute_always to Long.MAX_VALUE,
-        )
+    val mutedCount = selectedContactKeys.count { contactSettings[it]?.isMuted == true }
+    // Unmute is only a choice when something is muted, and only the default when everything is.
+    val muteOptions =
+        remember(mutedCount > 0) {
+            listOfNotNull(
+                (Res.string.unmute to 0L).takeIf { mutedCount > 0 },
+                Res.string.mute_8_hours to TimeConstants.EIGHT_HOURS.inWholeMilliseconds,
+                Res.string.mute_1_week to 7.days.inWholeMilliseconds,
+                Res.string.mute_always to Long.MAX_VALUE,
+            )
+        }
+    var selectedDuration by remember {
+        mutableLongStateOf(if (mutedCount == selectedContactKeys.size) 0L else Long.MAX_VALUE)
     }
-
-    // State to hold the selected mute duration index
-    var selectedOptionIndex by remember { mutableIntStateOf(2) } // Default to "Always"
 
     MeshtasticDialog(
         onDismiss = onDismiss, // Dismiss the dialog when clicked outside
         titleRes = Res.string.mute_notifications,
         confirmTextRes = Res.string.okay,
         onConfirm = {
-            val selectedMuteDuration = muteOptions[selectedOptionIndex].second
-            onConfirm(selectedMuteDuration)
+            onConfirm(selectedDuration)
             onDismiss() // Dismiss the dialog after confirming
         },
         dismissTextRes = Res.string.cancel,
@@ -454,8 +462,8 @@ private fun MuteNotificationsDialog(
                     }
                 }
 
-                muteOptions.forEachIndexed { index, (stringRes, _) ->
-                    val isSelected = index == selectedOptionIndex
+                muteOptions.forEach { (stringRes, duration) ->
+                    val isSelected = duration == selectedDuration
                     val text = stringResource(stringRes)
                     Row(
                         modifier =
@@ -463,7 +471,7 @@ private fun MuteNotificationsDialog(
                             .selectable(
                                 selected = isSelected,
                                 role = Role.RadioButton,
-                                onClick = { selectedOptionIndex = index },
+                                onClick = { selectedDuration = duration },
                             )
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,

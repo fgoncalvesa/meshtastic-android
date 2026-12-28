@@ -45,6 +45,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.meshtastic.proto.Routing
 
 /**
  * Demo Mode's contract with the app.
@@ -380,6 +381,38 @@ class MockRadioTransportTest {
                 "an open mock transport must deliver the fake ACK",
             )
             transport.close()
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `an ack names the addressee of a direct message and our own radio for a broadcast`() = runTest {
+        val callback = RecordingCallback()
+        val scope = transportScope()
+        try {
+            val transport = mockLink(callback = callback, scope = scope, address = "mock")
+            transport.start()
+            transport.handleSendToRadio(wantConfig(HandshakeConstants.CONFIG_NONCE))
+            val myNodeNum = assertNotNull(callback.received.firstNotNullOfOrNull { it.my_info }).my_node_num
+            for ((id, to) in listOf(77 to 4321, 78 to BROADCAST_ADDR)) {
+                val packet =
+                    MeshPacket.Builder().also { wb ->
+                        wb.id = id
+                        wb.to = to
+                        wb.want_ack = true
+                    }
+                transport.handleSendToRadio(ToRadio.Builder().also { wb -> wb.packet = packet.build() }.build().encode())
+            }
+            advanceTimeBy(ACK_WINDOW_MS)
+            runCurrent()
+
+            val acks = callback.packetsOn(PortNum.ROUTING_APP).associateBy { it.decoded?.request_id }
+            assertEquals(4321, acks[77]?.from)
+            assertEquals(myNodeNum, acks[78]?.from)
+            // Unset would read as no answer at all, and the message would stay on "sent".
+            val routing = Routing.ADAPTER.decode(assertNotNull(acks[77]?.decoded?.payload))
+            assertEquals(Routing.Error.NONE, routing.error_reason)
         } finally {
             scope.cancel()
         }

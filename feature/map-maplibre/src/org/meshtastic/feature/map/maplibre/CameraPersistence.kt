@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import org.maplibre.compose.camera.CameraPosition
@@ -53,7 +54,8 @@ internal fun rememberRestoredCamera(viewModel: SharedMapViewModel = metroViewMod
         val saved = viewModel.awaitCameraPosition()
         restored =
             RestoredCamera(
-                saved?.let {
+                // Older versions stored the untouched default, which then stuck: treat it as nothing stored.
+                saved?.takeUnless { it.isUntouchedDefault() }?.let {
                     CameraPosition(center = Position(longitude = it.longitude, latitude = it.latitude), zoom = it.zoom)
                 },
             )
@@ -75,16 +77,28 @@ internal fun SaveCameraPosition(mapState: MapState, viewModel: SharedMapViewMode
             .filterNotNull()
             .distinctUntilChanged()
             .collect { position ->
-                viewModel.saveCameraPosition(
+                val camera =
                     MapCameraPosition(
                         latitude = position.center.latitude,
                         longitude = position.center.longitude,
                         zoom = position.zoom,
-                    ),
-                )
+                    )
+                if (!camera.isUntouchedDefault()) viewModel.saveCameraPosition(camera)
             }
     }
 }
+
+/**
+ * Whether this is the whole-world view a map opens on before anything has moved it. Storing it would count as a view
+ * the user chose, and the map would never frame their nodes.
+ */
+internal fun MapCameraPosition.isUntouchedDefault(): Boolean =
+    abs(latitude) < DEFAULT_CENTER_TOLERANCE && abs(longitude) < DEFAULT_CENTER_TOLERANCE && zoom < DEFAULT_ZOOM_CEILING
+
+private const val DEFAULT_CENTER_TOLERANCE = 0.01
+
+/** Above the zoom 0 default, because a wide window raises the lowest zoom the map can show. */
+private const val DEFAULT_ZOOM_CEILING = 2.0
 
 /**
  * Where the user left the map, once that is known.

@@ -47,6 +47,8 @@ import org.jetbrains.compose.resources.vectorResource
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.administration
+import org.meshtastic.core.resources.factory_reset_warning
+import org.meshtastic.core.resources.nodedb_reset_warning
 import org.meshtastic.core.resources.preserve_favorites
 import org.meshtastic.core.resources.reboot_into_dfu_warning
 import org.meshtastic.core.ui.component.ListItem
@@ -174,9 +176,11 @@ internal fun AdminActionDialog(
     onConfirm: () -> Unit,
     onPreserveFavoritesChange: (Boolean) -> Unit,
 ) {
+    val actionName = stringResource(route.title)
     if (route == AdminRoute.SHUTDOWN || route == AdminRoute.REBOOT || route == AdminRoute.REBOOT_DFU) {
         ShutdownConfirmationDialog(
-            title = "${stringResource(route.title)}?",
+            title = "$actionName?",
+            confirmText = actionName,
             node = destNode,
             onDismiss = onDismiss,
             isShutdown = route == AdminRoute.SHUTDOWN,
@@ -185,10 +189,22 @@ internal fun AdminActionDialog(
         )
     } else {
         WarningDialog(
-            title = "${stringResource(route.title)}?",
+            title = "$actionName?",
+            confirmText = actionName,
             text = {
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     AdminTargetName(destNode)
+                    Text(
+                        text =
+                        stringResource(
+                            if (route == AdminRoute.NODEDB_RESET) {
+                                Res.string.nodedb_reset_warning
+                            } else {
+                                Res.string.factory_reset_warning
+                            },
+                        ),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                     if (route == AdminRoute.NODEDB_RESET) {
                         PreserveFavoritesRow(
                             preserveFavorites = state.nodeDbResetPreserveFavorites,

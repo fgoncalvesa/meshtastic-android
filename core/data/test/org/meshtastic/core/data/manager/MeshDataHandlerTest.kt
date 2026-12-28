@@ -1676,6 +1676,34 @@ class MeshDataHandlerTest {
     )
 
     @Test
+    fun `a channel message that mentions us is never filtered`() = testScope.runTest {
+        val packet = mentionPacket()
+        val dataPacket = mentionDataPacket()
+        dataMapper.results[packet] = dataPacket
+        nodeManager.setMyNodeNum(123)
+        nodeManager.putNode(Node(num = 123, user = User.Builder().also { wb -> wb.id = myId }.build()))
+        messageFilter.filtered += dataPacket.text.orEmpty()
+
+        handler.handleReceivedData(packet, 123)
+        advanceUntilIdle()
+
+        assertTrue(packetRepository.savedPackets.single().filtered.not())
+    }
+
+    @Test
+    fun `a direct message is never filtered`() = testScope.runTest {
+        val packet = mentionPacket()
+        val dataPacket = mentionDataPacket().copy(to = myId, bytes = "spam content".encodeToByteArray().toByteString())
+        dataMapper.results[packet] = dataPacket
+        messageFilter.filtered += "spam content"
+
+        handler.handleReceivedData(packet, 123)
+        advanceUntilIdle()
+
+        assertTrue(packetRepository.savedPackets.single().filtered.not())
+    }
+
+    @Test
     fun `mention from a muted node does not notify`() = testScope.runTest {
         val packet = mentionPacket()
         dataMapper.results[packet] = mentionDataPacket()

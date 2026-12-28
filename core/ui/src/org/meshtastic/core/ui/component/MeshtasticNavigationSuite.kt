@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -97,7 +98,7 @@ fun MeshtasticNavigationSuite(
 
     val layoutType = navigationSuiteLayoutType(adaptiveInfo)
     val showLabels =
-        layoutType == NavigationSuiteType.NavigationRail &&
+        layoutType == NavigationSuiteType.NavigationBar ||
             adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
     // TV navigation guidance: Back from a screen's content moves focus to the active tab, and only a further Back goes
@@ -143,7 +144,7 @@ fun MeshtasticNavigationSuite(
                     },
                     label =
                     if (showLabels) {
-                        { Text(stringResource(destination.label)) }
+                        { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     } else {
                         null
                     },

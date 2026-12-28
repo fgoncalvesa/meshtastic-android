@@ -60,7 +60,7 @@ fun MapZoomControlsPreview() {
             modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            MapZoomControls(onZoomIn = {}, onZoomOut = {})
+            MapZoomControls(onZoomIn = {}, onZoomOut = {}, onShowAllNodes = {})
         }
     }
 }

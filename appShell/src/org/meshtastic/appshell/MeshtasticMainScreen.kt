@@ -127,6 +127,7 @@ fun EntryProviderScope<NavKey>.sharedNavGraph(
         backStack = backStack,
         scrollToTopEvents = uiViewModel.scrollToTopEventFlow,
         onHandleDeepLink = onHandleDeepLink,
+        onNavigateToConnections = { navigateTopLevel(TopLevelDestination.Connect.route) },
         panelOpener = panelOpener,
     )
     firmwareGraph(backStack)

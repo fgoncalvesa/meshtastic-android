@@ -19,7 +19,6 @@ package org.meshtastic.feature.settings.radio.channel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,10 +53,13 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.add
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.channels
+import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.press_and_drag
-import org.meshtastic.core.resources.send
+import org.meshtastic.core.resources.remove_only_channel_message
+import org.meshtastic.core.resources.remove_only_channel_title
+import org.meshtastic.core.resources.save_changes
 import org.meshtastic.core.ui.component.MainAppBar
-import org.meshtastic.core.ui.component.PreferenceFooter
+import org.meshtastic.core.ui.component.MeshtasticResourceDialog
 import org.meshtastic.core.ui.component.dragContainer
 import org.meshtastic.core.ui.component.dragDropItemsIndexed
 import org.meshtastic.core.ui.component.rememberDragDropState
@@ -75,6 +77,8 @@ import org.meshtastic.feature.settings.radio.channel.component.EditChannelDialog
 import org.meshtastic.feature.settings.radio.channel.component.MoveDirection
 import org.meshtastic.feature.settings.radio.component.LoadingOverlay
 import org.meshtastic.feature.settings.radio.component.PacketResponseStateDialog
+import org.meshtastic.feature.settings.radio.component.UnsavedChangesBar
+import org.meshtastic.feature.settings.radio.component.confirmLeavingUnsaved
 import org.meshtastic.proto.ChannelSettings
 import org.meshtastic.proto.Config
 
@@ -92,6 +96,7 @@ fun ChannelConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
             firmwareVersion = state.metadata?.firmware_version ?: "0.0.0",
             enabled = state.connected,
             isFetching = state.responseState is ResponseState.Loading,
+            isSaving = state.responseState.isWaiting(),
             onPositiveClicked = { channelListInput -> viewModel.updateChannels(channelListInput, state.channelList) },
         )
 
@@ -118,6 +123,7 @@ private fun ChannelConfigScreen(
     firmwareVersion: String,
     enabled: Boolean,
     isFetching: Boolean = false,
+    isSaving: Boolean = false,
     onPositiveClicked: (List<ChannelSettings>) -> Unit,
 ) {
     val primarySettings = settingsList.getOrNull(0) ?: return
@@ -171,6 +177,32 @@ private fun ChannelConfigScreen(
         settingsList.size != settingsListInput.size ||
             settingsList.zip(settingsListInput).any { (item1, item2) -> item1 != item2 }
 
+    val discard = {
+        settingsListInput.replaceWith(settingsList)
+        pskEditStatesInput.replaceAll(settingsList.size, ChannelPskEditState())
+    }
+    val onLeave =
+        confirmLeavingUnsaved(hasUnsavedChanges = isEditing && !isSaving, onDiscard = discard, onBack = onBack)
+
+    fun removeChannel(index: Int) {
+        settingsListInput.removeAt(index)
+        pskEditStatesInput.removeAt(index)
+    }
+    var confirmRemoveOnlyChannel by rememberSaveable { mutableStateOf(false) }
+    if (confirmRemoveOnlyChannel) {
+        MeshtasticResourceDialog(
+            titleRes = Res.string.remove_only_channel_title,
+            messageRes = Res.string.remove_only_channel_message,
+            confirmTextRes = Res.string.delete,
+            dismissTextRes = Res.string.cancel,
+            onConfirm = {
+                confirmRemoveOnlyChannel = false
+                if (settingsListInput.isNotEmpty()) removeChannel(0)
+            },
+            onDismiss = { confirmRemoveOnlyChannel = false },
+        )
+    }
+
     var showEditChannelDialog: Int? by rememberSaveable { mutableStateOf(null) }
     var showChannelLegendDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -206,11 +238,30 @@ private fun ChannelConfigScreen(
             MainAppBar(
                 title = title,
                 canNavigateUp = true,
-                onNavigateUp = onBack,
+                onNavigateUp = onLeave,
                 ourNode = null,
                 showNodeChip = false,
                 actions = {},
                 onClickChip = {},
+            )
+        },
+        bottomBar = {
+            UnsavedChangesBar(
+                visible = isEditing,
+                enabled = enabled,
+                saveText = stringResource(Res.string.save_changes),
+                onDiscard = {
+                    focusManager.clearFocus()
+                    discard()
+                },
+                onSave = {
+                    focusManager.clearFocus()
+                    // A key edit on the primary changes which keyless secondaries are public.
+                    val committedSettings = settingsListInput.toList().withOnWirePrecision()
+                    onPositiveClicked(committedSettings)
+                    settingsListInput.replaceWith(committedSettings)
+                    pskEditStatesInput.replaceAll(committedSettings.size, ChannelPskEditState())
+                },
             )
         },
         floatingActionButton = {
@@ -271,8 +322,7 @@ private fun ChannelConfigScreen(
                             loraConfig = loraConfig,
                             onEditClick = { showEditChannelDialog = index },
                             onDeleteClick = {
-                                settingsListInput.removeAt(index)
-                                pskEditStatesInput.removeAt(index)
+                                if (settingsListInput.size == 1) confirmRemoveOnlyChannel = true else removeChannel(index)
                             },
                             sharesLocation = locationChannel == index,
                             onMoveUp =
@@ -299,27 +349,6 @@ private fun ChannelConfigScreen(
                             },
                             focusAfterMove = pendingMoveFocus?.takeIf { it.first == index }?.second,
                             onFocusMove = { pendingMoveFocus = null },
-                        )
-                    }
-                    item { Spacer(modifier = Modifier.weight(1f)) }
-                    item {
-                        PreferenceFooter(
-                            enabled = enabled && isEditing,
-                            negativeText = stringResource(Res.string.cancel),
-                            onNegativeClicked = {
-                                focusManager.clearFocus()
-                                settingsListInput.replaceWith(settingsList)
-                                pskEditStatesInput.replaceAll(settingsList.size, ChannelPskEditState())
-                            },
-                            positiveText = stringResource(Res.string.send),
-                            onPositiveClicked = {
-                                focusManager.clearFocus()
-                                // A key edit on the primary changes which keyless secondaries are public.
-                                val committedSettings = settingsListInput.toList().withOnWirePrecision()
-                                onPositiveClicked(committedSettings)
-                                settingsListInput.replaceWith(committedSettings)
-                                pskEditStatesInput.replaceAll(committedSettings.size, ChannelPskEditState())
-                            },
                         )
                     }
                 }

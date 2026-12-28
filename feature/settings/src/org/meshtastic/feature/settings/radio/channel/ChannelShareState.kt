@@ -26,7 +26,8 @@ import org.meshtastic.core.model.util.withoutRadioMutes
 import org.meshtastic.proto.ChannelSet
 
 internal class ChannelShareState {
-    var shouldAdd by mutableStateOf(false)
+    /** Starts on add: a replace link wipes the channels of whoever opens it. */
+    var shouldAdd by mutableStateOf(true)
 
     fun uriString(channelSet: ChannelSet): String =
         channelSet.withoutRadioMutes().getChannelUrl(shouldAdd = shouldAdd).toString()

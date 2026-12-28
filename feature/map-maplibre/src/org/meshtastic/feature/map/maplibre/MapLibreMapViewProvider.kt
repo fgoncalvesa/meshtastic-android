@@ -190,7 +190,12 @@ class MapLibreMapViewProvider(
             )
 
             // A remote zooms with Select, and focus cannot reach these.
-            if (!LocalTvMode.current) MapZoom(mapState = mapState, basemap = basemaps.current)
+            if (!LocalTvMode.current) {
+                MeshMapZoom(mapState, basemaps.current) {
+                    // Following would pull the camera straight back to the user.
+                    if (location.following) location.onToggleFollow()
+                }
+            }
 
             OfflineIndicator(viewModel)
 
