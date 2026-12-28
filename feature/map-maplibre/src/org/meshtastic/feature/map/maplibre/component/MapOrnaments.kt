@@ -175,12 +175,17 @@ private fun CreditButton(
             AnimatedVisibility(visible = expanded) {
                 Box(
                     Modifier
-                        // `BasicAttributionLinks` scrolls its own single line, so it only needs a ceiling: unbounded it
-                        // measures at the credit's full width and sprawls past a short map.
+                        // `BasicAttributionLinks` scrolls or wraps, so it only needs a ceiling: unbounded it measures
+                        // at the credit's full width and sprawls past a short map.
                         .widthIn(max = creditMaxWidth)
                         .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 ) {
-                    BasicAttributionLinks(attributions = attributions, textStyle = AttributionDefaults.ContentTextStyle)
+                    BasicAttributionLinks(
+                        attributions = attributions,
+                        textStyle = AttributionDefaults.ContentTextStyle,
+                        // The main map must show the whole credit, so it wraps there; a thumbnail only has a line.
+                        breakWithinAttribution = startExpanded,
+                    )
                 }
             }
             AttributionDefaults.button { expanded = !expanded }
