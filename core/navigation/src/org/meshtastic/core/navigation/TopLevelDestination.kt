@@ -19,9 +19,9 @@ package org.meshtastic.core.navigation
 import androidx.navigation3.runtime.NavKey
 import org.jetbrains.compose.resources.StringResource
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.bottom_nav_map
 import org.meshtastic.core.resources.bottom_nav_settings
 import org.meshtastic.core.resources.connect
-import org.meshtastic.core.resources.bottom_nav_map
 import org.meshtastic.core.resources.messages
 import org.meshtastic.core.resources.nodes
 
