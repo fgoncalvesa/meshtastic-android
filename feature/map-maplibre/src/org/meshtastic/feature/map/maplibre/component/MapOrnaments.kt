@@ -168,7 +168,9 @@ private fun CreditButton(
     BoxWithConstraints(modifier.clip(RoundedCornerShape(24.dp)).background(AttributionDefaults.ContainerColor)) {
         // Read out here, not inside AnimatedVisibility: that lambda's receiver hides this scope.
         val creditMaxWidth = maxWidth * CREDIT_WIDTH_FRACTION
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Bottom: centered on a credit that large text wraps to several lines, the toggle slides under the zoom
+        // buttons.
+        Row(verticalAlignment = Alignment.Bottom) {
             // The toggle is last: the container is trailing-aligned, so a leading toggle would sit inboard of the
             // credit
             // and drift inwards as it opens. A Row mirrors itself, so last is the trailing edge in RTL too.

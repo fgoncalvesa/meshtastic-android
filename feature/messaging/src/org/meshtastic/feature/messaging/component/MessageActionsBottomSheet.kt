@@ -307,7 +307,7 @@ internal fun QuickEmojiRow(
         Modifier.fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = if (isInlineBar) 4.dp else 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (isInlineBar) 4.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isInlineBar) 2.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         quickEmojis.take(MAX_EMOJI_ROW_SIZE).forEach { emoji ->
