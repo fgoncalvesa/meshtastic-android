@@ -349,6 +349,9 @@ open class RadioConfigViewModel(
          * Answered with a lost link inside a restart window after being issued with the link already down: never sent.
          */
         var unreachable = false
+
+        /** The link was lost after the request was issued over it: the sign that the node really restarted. */
+        var linkLost = false
     }
 
     /** Handle for the reads one [loadConfigRoute] call issued; pass it to [leaveConfigRoute] when that screen exits. */
@@ -516,7 +519,12 @@ open class RadioConfigViewModel(
         serviceRepository.connectionState
             .map { it == ConnectionState.Connected }
             .distinctUntilChanged()
-            .onEach { connected -> if (!connected) completeRestartingSaveIfPending() }
+            .onEach { connected ->
+                if (!connected) {
+                    pending.forEach { if (it.linkUpAtIssue) it.linkLost = true }
+                    completeRestartingSaveIfPending()
+                }
+            }
             .launchIn(viewModelScope)
 
         Logger.d { "RadioConfigViewModel created" }
@@ -1266,9 +1274,9 @@ open class RadioConfigViewModel(
 
     /**
      * Resolves a pending SAVE response to success ("node is restarting") when a restart is expected. Called on the
-     * transport-drop edge (the reboot) and as the request-timeout backstop. Scoped to saves (route is empty; gets keep
-     * their route set) and gated on [NodeRestartTracker.restartExpected] so a genuine unexpected disconnect still
-     * surfaces normally. Clears pending requests first so a request deadline can't later flip success back to error.
+     * transport-drop edge (the reboot). Scoped to saves (route is empty; gets keep their route set) and gated on
+     * [NodeRestartTracker.restartExpected] so a genuine unexpected disconnect still surfaces normally. Clears pending
+     * requests first so a request deadline can't later flip success back to error.
      */
     private fun completeRestartingSaveIfPending() {
         if (!nodeRestartTracker.restartExpected.value) return
@@ -1373,16 +1381,16 @@ open class RadioConfigViewModel(
         // A channel write unacknowledged by its deadline is not counted, so its batch stops there.
         if (timedOutBatchRequest) invalidateManualChannelBatch()
         if (!hasPendingRequestsForRoute(request.route) && radioConfigState.value.route == request.route) {
-            // A save that reboots the node races the reboot against its ACK; a timeout here during an
-            // expected restart means the reboot won - treat it as the restarting-success, not an error.
+            // A save that reboots the node races the reboot against its ACK. A link lost since the save was sent
+            // means the reboot won - treat it as the restarting-success, not an error. Silence over a link that
+            // stayed up means the node never restarted, so the save is not known to have been applied.
             // A manual channel batch never reboots, so exclude it even inside a stale restart window.
             // nRF52 firmware jumps to its bootloader without acking, so a DFU request only fails loudly.
-            // A request the app never sent cannot have been won by a restart.
             val restartWon =
                 nodeRestartTracker.restartExpected.value &&
                     !timedOutBatchRequest &&
                     !manualChannelBatchInFlight() &&
-                    !request.unreachable
+                    request.linkLost
             if ((restartWon || timedOutDfuRequest) && radioConfigState.value.route.isEmpty()) {
                 setResponseStateSuccess()
             } else if (request.unreachable) {
@@ -1514,7 +1522,10 @@ open class RadioConfigViewModel(
                     refuse(request, UiText.Resource(Res.string.not_connected), late)
 
                 // A sent save may lose its answer to the reboot it triggers; only an unsent one fails at the deadline.
-                reply == AdminResult.NodeUnreachable -> request.unreachable = !request.linkUpAtIssue
+                reply == AdminResult.NodeUnreachable -> {
+                    request.unreachable = !request.linkUpAtIssue
+                    request.linkLost = request.linkUpAtIssue
+                }
 
                 else -> reply?.refusalText()?.let { refuse(request, it, late) }
             }

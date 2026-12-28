@@ -26,6 +26,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.UiText
 import org.meshtastic.core.resources.not_connected
+import org.meshtastic.core.resources.timeout
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.DeviceMetadata
 import org.meshtastic.proto.HardwareModel
@@ -258,10 +259,10 @@ class RadioConfigViewModelRestartTest : RadioConfigViewModelTestBase() {
         assertTrue(adminActionsUseCase.callsTo(AdminActionsUseCase::nodedbReset).any { it[0] == 123 })
     }
 
-    // Regression: the restart-won branch of the request deadline lost or inverted, so a save whose ACK the reboot ate
-    // ends in a timeout error instead of restarting.
+    // Regression: a save the radio never answered was reported as saved just because it would have restarted the node,
+    // although the link never dropped.
     @Test
-    fun `a reboot-applying save with no answer settles as restarting at the deadline`() = runTest {
+    fun `a reboot-applying save with no answer over a steady link times out at the deadline`() = runTest {
         val node = Node(num = 123, user = User.Builder().also { wb -> wb.id = "!123" }.build())
         nodeRepository.setNodes(listOf(node))
         nodeRepository.setMyNodeInfo(myNodeInfo(myNodeNum = 123))
@@ -283,7 +284,10 @@ class RadioConfigViewModelRestartTest : RadioConfigViewModelTestBase() {
         advanceTimeBy(31_000)
         runCurrent()
 
-        assertTrue(viewModel.radioConfigState.value.responseState is ResponseState.Success)
+        assertEquals(
+            ResponseState.Error(UiText.Resource(Res.string.timeout)),
+            viewModel.radioConfigState.value.responseState,
+        )
     }
 
     // Regression: a save the app never sent, because the link was already down, settled as restarting at the deadline
