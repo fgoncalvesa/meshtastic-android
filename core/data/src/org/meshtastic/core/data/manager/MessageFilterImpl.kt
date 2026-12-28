@@ -56,12 +56,22 @@ class MessageFilterImpl(private val filterPrefs: FilterPrefs) : MessageFilter {
             if (word.startsWith(REGEX_PREFIX)) {
                 Regex(word.removePrefix(REGEX_PREFIX), RegexOption.IGNORE_CASE)
             } else {
-                Regex("\\b${Regex.escape(word)}\\b", RegexOption.IGNORE_CASE)
+                wholeWord(word)
             }
         } catch (e: IllegalArgumentException) {
             Logger.w { "Invalid filter pattern: $word - ${e.message}" }
             null
         }
+    }
+
+    /**
+     * [word] on its own rather than inside a longer one. Only a letter or digit can run on into its neighbor, so an
+     * emoji or punctuation matches wherever it stands; `\b` never matched those at all.
+     */
+    private fun wholeWord(word: String): Regex {
+        val start = if (word.firstOrNull()?.isLetterOrDigit() == true) "(?<![\\p{L}\\p{N}])" else ""
+        val end = if (word.lastOrNull()?.isLetterOrDigit() == true) "(?![\\p{L}\\p{N}])" else ""
+        return Regex(start + Regex.escape(word) + end, RegexOption.IGNORE_CASE)
     }
 
     companion object {

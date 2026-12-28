@@ -68,6 +68,15 @@ class MessageFilterImplTest {
     }
 
     @Test
+    fun `shouldFilter matches an emoji and an accented word`() {
+        filterWordsFlow.value = setOf("🎉", "été")
+        filterService.rebuildPatterns()
+        assertTrue(filterService.shouldFilter("party🎉now"))
+        assertTrue(filterService.shouldFilter("un été chaud"))
+        assertFalse(filterService.shouldFilter("répétés"))
+    }
+
+    @Test
     fun `shouldFilter supports regex patterns`() {
         filterWordsFlow.value = setOf("regex:test\\d+")
         filterService.rebuildPatterns()

@@ -494,8 +494,8 @@ class MeshDataHandlerImpl(
                 return
             }
 
-            // Check if message should be filtered
-            val isFiltered = shouldFilterMessage(dataPacket, contactKey)
+            // Our own messages are never filtered, whatever words they hold.
+            val isFiltered = !fromLocal && shouldFilterMessage(dataPacket, contactKey)
 
             insert(
                 dataPacket,
