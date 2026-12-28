@@ -199,9 +199,9 @@ class MessageViewModel(
      * cancels [viewModelScope] and the last words typed with it.
      */
     fun flushDraft() {
-        val contactKey = draftContactKey ?: return
-        val text = _draftMessage.value ?: return
-        if (pendingDraftPersistence?.isActive != true) return
+        val contactKey = draftContactKey
+        val text = _draftMessage.value
+        if (contactKey == null || text == null || pendingDraftPersistence?.isActive != true) return
         pendingDraftPersistence?.cancel()
         pendingDraftPersistence = null
         savedStateHandle[draftKey(contactKey)] = text

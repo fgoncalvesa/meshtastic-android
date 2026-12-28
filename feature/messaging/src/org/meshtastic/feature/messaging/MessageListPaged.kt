@@ -58,7 +58,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.meshtastic.core.common.util.isSameLocalDay
 import org.meshtastic.core.model.ContactKey
@@ -499,28 +498,6 @@ internal suspend fun LazyListState.scrollToFirstUnread(index: Int) {
     val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
     animateScrollToItem(index, scrollOffset = item.size - layoutInfo.viewportEndOffset)
 }
-
-/**
- * Scrolls to the newest message that [matches], loading older pages until it turns up. Stays put when the conversation
- * ends without a match, such as for a message the word filter hides.
- */
-internal suspend fun LazyListState.scrollToMessage(messages: LazyPagingItems<Message>, matches: (Message) -> Boolean) {
-    while (true) {
-        val index = messages.itemSnapshotList.indexOfFirst { it != null && matches(it) }
-        if (index != -1) {
-            animateScrollToItem(index)
-            return
-        }
-        val loaded = messages.itemCount
-        if (loaded == 0 || messages.loadState.append.isFinished) return
-        // Reading the oldest loaded message is what asks paging for the next page.
-        messages[loaded - 1]
-        snapshotFlow { messages.itemCount != loaded || messages.loadState.append.isFinished }.first { it }
-    }
-}
-
-private val LoadState.isFinished: Boolean
-    get() = this is LoadState.Error || endOfPaginationReached
 
 private fun findFirstVisibleUnreadMessage(messages: LazyPagingItems<Message>, visibleIndex: Int): Message? {
     val snapshot = messages.itemSnapshotList
