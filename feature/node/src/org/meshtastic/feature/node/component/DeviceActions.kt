@@ -51,13 +51,13 @@ import org.meshtastic.core.resources.share_contact
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.component.SwitchListItem
 import org.meshtastic.core.ui.icon.Delete
+import org.meshtastic.core.ui.icon.DoDisturb
 import org.meshtastic.core.ui.icon.Favorite
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Message
 import org.meshtastic.core.ui.icon.NotFavorite
 import org.meshtastic.core.ui.icon.Notifications
 import org.meshtastic.core.ui.icon.QrCode2
-import org.meshtastic.core.ui.icon.VolumeMute
 import org.meshtastic.core.ui.icon.VolumeOff
 import org.meshtastic.core.ui.icon.VolumeUp
 import org.meshtastic.feature.node.model.LogsType
@@ -197,12 +197,7 @@ private fun ManagementActions(
 
         SwitchListItem(
             text = stringResource(Res.string.ignore),
-            leadingIcon =
-            if (node.isIgnored) {
-                MeshtasticIcons.VolumeMute
-            } else {
-                MeshtasticIcons.VolumeUp
-            },
+            leadingIcon = MeshtasticIcons.DoDisturb,
             checked = node.isIgnored,
             onClick = { onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.Ignore(node))) },
         )

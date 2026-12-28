@@ -233,7 +233,10 @@ fun MessageScreen(
     // Tell the notification path this conversation is on screen, so an arriving message for it is not announced twice.
     LifecycleResumeEffect(contactKey) {
         viewModel.onConversationVisible(contactKey)
-        onPauseOrDispose { viewModel.onConversationHidden(contactKey) }
+        onPauseOrDispose {
+            viewModel.onConversationHidden(contactKey)
+            viewModel.flushDraft()
+        }
     }
 
     // Derived state, memoized for performance
@@ -322,10 +325,7 @@ fun MessageScreen(
     // Scroll to the current search result when navigating prev/next
     LaunchedEffect(currentSearchResult) {
         val targetUuid = currentSearchResult?.uuid ?: return@LaunchedEffect
-        val index = pagedMessages.itemSnapshotList.indexOfFirst { it?.uuid == targetUuid }
-        if (index != -1) {
-            listState.animateScrollToItem(index)
-        }
+        listState.scrollToMessage(pagedMessages) { it.uuid == targetUuid }
     }
 
     // Who sent the newest unread message, for the jump-to-latest pill. Own messages are never unread, so this is
@@ -425,10 +425,11 @@ fun MessageScreen(
                     onAction = { action ->
                         when (action) {
                             MessageMenuAction.ClipboardCopy -> {
+                                // The list runs newest first; copied text reads in the order it was said.
                                 val copiedText =
-                                    (0 until pagedMessages.itemCount)
-                                        .mapNotNull { pagedMessages[it] }
+                                    pagedMessages.itemSnapshotList.items
                                         .filter { it.uuid in selectedMessageIds.value }
+                                        .asReversed()
                                         .joinToString("\n") {
                                             // Copy what the bubble displays (matches the sheet's Copy action)
                                             it.displayedText(searching = isSearchActive && searchQuery.isNotEmpty())
@@ -503,7 +504,8 @@ fun MessageScreen(
                                 handleQuickChatAction(
                                     action = action,
                                     messageInputState = messageInputState,
-                                    onSendMessage = { text -> onEvent(MessageScreenEvent.SendMessage(text)) },
+                                    // Not a SendMessage event: that clears whatever is being typed.
+                                    onSendMessage = { text -> viewModel.sendMessage(text, contactKey) },
                                 )
                             },
                         )

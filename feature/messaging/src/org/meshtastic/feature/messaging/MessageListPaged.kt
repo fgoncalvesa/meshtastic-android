@@ -420,14 +420,7 @@ private fun RenderPagedChatMessageRow(
         onShowReactions = { onShowReactions(message.emojis) },
         onNavigateToOriginalMessage = {
             coroutineScope.launch {
-                // Note: With pagination, we can't guarantee the original message is loaded
-                // Optimized: Use snapshot to find index to avoid side-effects during search
-                val targetIndex =
-                    state.messages.itemSnapshotList.indexOfFirst { it?.packetId == message.replyId }.takeIf { it != -1 }
-
-                if (targetIndex != null) {
-                    listState.animateScrollToItem(index = targetIndex)
-                }
+                listState.scrollToMessage(state.messages) { it.packetId == message.replyId }
             }
         },
         hasSamePrev = hasSamePrev,
@@ -482,7 +475,9 @@ private fun AutoScrollToBottomPaged(
     // Consolidated scroll logic to prevent race conditions
     // Fixes issue where multiple scroll operations could trigger simultaneously
     // by unifying all scroll triggers into a single LaunchedEffect
-    LaunchedEffect(messages.itemCount) {
+    // Keyed on the newest message, not the count: loading older pages must not pull the list back down.
+    val newestUuid = messages.itemSnapshotList.firstOrNull()?.uuid
+    LaunchedEffect(newestUuid) {
         // Use cached position (captured when scroll was idle) to decide if we should auto-scroll
         // This prevents race conditions where new message renders before we check position
         if (cachedAtBottom && messages.itemCount > 0) {

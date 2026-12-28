@@ -33,6 +33,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -156,6 +157,7 @@ class MessageViewModel(
      */
     fun loadDraft(contactKey: String) {
         if (draftContactKey == contactKey) return
+        flushDraft()
         draftContactKey = contactKey
         _draftMessage.value = null
         // The coroutine itself stays on the view-model dispatcher and only the database read hops to IO, so the
@@ -189,6 +191,22 @@ class MessageViewModel(
             delay(DRAFT_PERSISTENCE_DELAY_MS)
             savedStateHandle[draftKey(contactKey)] = text
             withContext(ioDispatcher) { packetRepository.setDraft(contactKey, text) }
+        }
+    }
+
+    /**
+     * Writes an edit still waiting out the debounce. Called as the conversation leaves the screen, since closing it
+     * cancels [viewModelScope] and the last words typed with it.
+     */
+    fun flushDraft() {
+        val contactKey = draftContactKey
+        val text = _draftMessage.value
+        if (contactKey == null || text == null || pendingDraftPersistence?.isActive != true) return
+        pendingDraftPersistence?.cancel()
+        pendingDraftPersistence = null
+        savedStateHandle[draftKey(contactKey)] = text
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable + ioDispatcher) { packetRepository.setDraft(contactKey, text) }
         }
     }
 

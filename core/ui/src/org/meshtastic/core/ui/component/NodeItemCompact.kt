@@ -400,7 +400,7 @@ private fun CompactFooterRow(
             if (showRole) {
                 add {
                     HardwareModelInfo(
-                        hwModelName = thatNode.user.hw_model.name,
+                        hwModelName = thatNode.user.hw_model.name.replace('_', ' '),
                         deviceImageUrl = deviceImageUrl,
                         contentColor = tertiaryColor,
                     )

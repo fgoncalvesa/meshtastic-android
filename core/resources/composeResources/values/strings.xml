@@ -419,10 +419,7 @@
     <string name="create_your_own_networks">Create Your Own Networks</string>
     <string name="critical_alert">Critical Alert!</string>
     <string name="critical_alerts">Critical Alerts</string>
-    <string name="critical_alerts_dnd_request_text">To ensure you receive critical alerts, such as
-        SOS messages, even when your device is in "Do Not Disturb" mode, you need to grant special
-        permission. Please enable this in the notification settings.
-    </string>
+    <string name="critical_alerts_dnd_request_text">To ensure you receive critical alerts, such as SOS messages, even when your device is in "Do Not Disturb" mode, you need to grant special permission. Please enable this in the notification settings.</string>
     <string name="current">Current</string>
     <string name="currently">Currently:</string>
     <string name="datadog_link" translatable="false">Datadog: https://www.datadoghq.com/</string>

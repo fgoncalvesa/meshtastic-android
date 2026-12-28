@@ -299,13 +299,15 @@ internal fun QuickEmojiRow(
     onMoreReactions: () -> Unit,
     onMoreActions: (() -> Unit)? = null,
 ) {
+    // The inline bar has an eighth target and margins of its own, so it is spaced tighter to fit a 412dp phone.
+    val isInlineBar = onMoreActions != null
     Row(
-        // Scrollable so seven 44dp touch targets never clip on narrow (320dp) sheets.
+        // Scrollable so the 44dp touch targets never clip on narrow (320dp) sheets.
         modifier =
         Modifier.fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = if (isInlineBar) 4.dp else 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isInlineBar) 2.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         quickEmojis.take(MAX_EMOJI_ROW_SIZE).forEach { emoji ->

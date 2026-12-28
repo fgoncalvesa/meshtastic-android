@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -86,6 +87,8 @@ import org.meshtastic.core.ui.util.label
 import org.meshtastic.sdk.ConnectionState
 
 private const val GRID_COLUMNS = 3
+private const val LARGE_TEXT_GRID_COLUMNS = 2
+private const val LARGE_TEXT_SCALE = 1.5f
 
 const val NODE_ITEM_ELEVATION_TAG = "NodeItemElevation"
 
@@ -251,20 +254,27 @@ private fun NodeBatteryPositionRow(
     system: MeasurementSystem,
     contentColor: Color,
 ) {
-    Row(
+    // The position moves to a second line when large text leaves no room beside the battery.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if ((thatNode.batteryLevel ?: 0) > 0) {
             MaterialBatteryInfo(
+                modifier = Modifier.padding(end = 8.dp),
                 level = thatNode.batteryLevel ?: 0,
                 voltage = thatNode.voltage ?: 0f,
                 contentColor = contentColor,
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             if (distance != null) {
                 DistanceInfo(distance = distance, contentColor = contentColor)
             }
@@ -327,13 +337,14 @@ private fun NodeSignalRow(thatNode: Node, isThisNode: Boolean, contentColor: Col
                     if (snr != null || rssi != null) {
                         signalChip = {
                             // Full-width row: SNR left, RSSI center, quality right.
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                                itemVerticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Snr(snr)
-                                Rssi(rssi)
+                                Snr(snr, modifier = Modifier.padding(end = 8.dp))
+                                Rssi(rssi, modifier = Modifier.padding(end = 8.dp))
                                 if (snr != null) {
                                     val quality = determineSignalQuality(snr, LocalSnrLimit.current)
                                     IconInfo(
@@ -439,25 +450,26 @@ private fun gatherSensors(node: Node, tempInFahrenheit: Boolean, contentColor: C
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetricsGrid(items: List<@Composable () -> Unit>) {
+    val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) LARGE_TEXT_GRID_COLUMNS else GRID_COLUMNS
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        maxItemsInEachRow = GRID_COLUMNS,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        maxItemsInEachRow = columns,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val remainder = items.size % GRID_COLUMNS
+        val remainder = items.size % columns
         items.forEachIndexed { index, item ->
-            val columnIndex = index % GRID_COLUMNS
+            val columnIndex = index % columns
             val alignment =
                 when (columnIndex) {
-                    GRID_COLUMNS - 1 -> Alignment.CenterEnd
+                    columns - 1 -> Alignment.CenterEnd
                     0 -> Alignment.CenterStart
                     else -> Alignment.Center
                 }
             Box(Modifier.weight(1f), contentAlignment = alignment) { item() }
         }
         if (remainder != 0) {
-            repeat(GRID_COLUMNS - remainder) { Spacer(Modifier.weight(1f)) }
+            repeat(columns - remainder) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -586,17 +598,19 @@ private fun NodeItemHeader(
 
 @Composable
 private fun NodeItemFooter(thatNode: Node, contentColor: Color, deviceImageUrl: String?) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         HardwareInfo(
-            hwModel = thatNode.user.hw_model.name,
+            hwModel = thatNode.user.hw_model.name.replace('_', ' '),
+            modifier = Modifier.padding(end = 8.dp),
             deviceImageUrl = deviceImageUrl,
             contentColor = contentColor,
         )
-        RoleInfo(role = thatNode.user.role, contentColor = contentColor)
+        RoleInfo(role = thatNode.user.role, modifier = Modifier.padding(end = 8.dp), contentColor = contentColor)
         NodeIdInfo(id = thatNode.user.id.ifEmpty { "???" }, contentColor = contentColor)
     }
 }

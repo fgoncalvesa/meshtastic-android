@@ -49,14 +49,13 @@ import org.maplibre.compose.overlay.BasicDisappearingScaleBar
 import org.maplibre.compose.overlay.LocalViewportInsets
 import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.attributions
-import org.maplibre.compose.overlay.include
 import org.maplibre.compose.overlay.MapOverlay as MaplibreOverlay
 
 /**
  * The map's own ornaments: a scale bar while zooming, and the logo and attribution along the bottom.
  *
- * This reproduces `MapOverlay.Default`, which is a scale bar plus `AttributionOnly`, and is spelled out rather than
- * `include`d because the library's inset helper is internal to it.
+ * This reproduces `MapOverlay.Default`, which is a scale bar plus `AttributionOnly`, with our own [CreditButton] in
+ * place of the library's.
  *
  * The library's own compass and zoom pair are absent by choice rather than by removal: the mesh map already has a
  * compass in its toolbar — one that also toggles heading-lock — and draws its zoom pair as `MapZoom`. The Google flavor
@@ -92,16 +91,11 @@ internal fun meshMapOrnaments(extraCredits: List<String>): MaplibreOverlay = Map
             // The toolbar spans the top edge on a phone, so the bar goes above the logo, as on the Google map.
             modifier = Modifier.align(Alignment.BottomStart).padding(bottom = SCALE_BAR_BOTTOM_INSET),
         )
-        if (extraCredits.isNotEmpty()) {
-            // Ours rather than the library's button, which draws nothing when the style itself credits nobody, as a
-            // custom raster basemap may not.
-            MaplibreLogo(Modifier.align(Alignment.BottomStart))
-            CreditButton(Modifier.align(Alignment.BottomEnd), extraCredits = extraCredits, startExpanded = true)
-        }
+        // Ours rather than the library's button, which runs over the logo on a phone, and draws nothing when the style
+        // itself credits nobody, as a custom raster basemap may not.
+        MaplibreLogo(Modifier.align(Alignment.BottomStart))
+        CreditButton(Modifier.align(Alignment.BottomEnd), extraCredits = extraCredits, startExpanded = true)
     }
-
-    // The logo and the attribution button, in the places `MapOverlay.Default` puts them.
-    if (extraCredits.isEmpty()) include(MaplibreOverlay.AttributionOnly)
 }
 
 /**
@@ -174,19 +168,26 @@ private fun CreditButton(
     BoxWithConstraints(modifier.clip(RoundedCornerShape(24.dp)).background(AttributionDefaults.ContainerColor)) {
         // Read out here, not inside AnimatedVisibility: that lambda's receiver hides this scope.
         val creditMaxWidth = maxWidth * CREDIT_WIDTH_FRACTION
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Bottom: centered on a credit that large text wraps to several lines, the toggle slides under the zoom
+        // buttons.
+        Row(verticalAlignment = Alignment.Bottom) {
             // The toggle is last: the container is trailing-aligned, so a leading toggle would sit inboard of the
             // credit
             // and drift inwards as it opens. A Row mirrors itself, so last is the trailing edge in RTL too.
             AnimatedVisibility(visible = expanded) {
                 Box(
                     Modifier
-                        // `BasicAttributionLinks` scrolls its own single line, so it only needs a ceiling: unbounded it
-                        // measures at the credit's full width and sprawls past a short map.
+                        // `BasicAttributionLinks` scrolls or wraps, so it only needs a ceiling: unbounded it measures
+                        // at the credit's full width and sprawls past a short map.
                         .widthIn(max = creditMaxWidth)
                         .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 ) {
-                    BasicAttributionLinks(attributions = attributions, textStyle = AttributionDefaults.ContentTextStyle)
+                    BasicAttributionLinks(
+                        attributions = attributions,
+                        textStyle = AttributionDefaults.ContentTextStyle,
+                        // The main map must show the whole credit, so it wraps there; a thumbnail only has a line.
+                        breakWithinAttribution = startExpanded,
+                    )
                 }
             }
             AttributionDefaults.button { expanded = !expanded }

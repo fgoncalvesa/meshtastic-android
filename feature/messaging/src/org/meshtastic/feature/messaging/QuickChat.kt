@@ -166,6 +166,8 @@ internal fun EditQuickChatDialog(
 ) {
     var actionInput by remember { mutableStateOf(action) }
     val newQuickChat = remember { action.uuid == 0L }
+    // The message fills the name in only until the user types one of their own.
+    var hasOwnName by remember { mutableStateOf(false) }
     val isInstant = actionInput.mode == QuickChatAction.Mode.Instant
     val title = if (newQuickChat) Res.string.quick_chat_new else Res.string.quick_chat_edit
 
@@ -197,6 +199,7 @@ internal fun EditQuickChatDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     actionInput = actionInput.copy(name = it.uppercase())
+                    hasOwnName = it.isNotBlank()
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -205,11 +208,11 @@ internal fun EditQuickChatDialog(
                     label = stringResource(Res.string.message),
                     value = actionInput.message,
                     maxSize = 200,
-                    getSize = { it.encodeToByteArray().size + 1 },
+                    getSize = { it.encodeToByteArray().size },
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 ) {
                     actionInput = actionInput.copy(message = it)
-                    if (newQuickChat) {
+                    if (newQuickChat && !hasOwnName) {
                         actionInput = actionInput.copy(name = getMessageName(it))
                     }
                 }

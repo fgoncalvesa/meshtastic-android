@@ -349,6 +349,40 @@ class TelemetryPacketHandlerImplTest {
     }
 
     @Test
+    fun `a level just above the threshold leaves the warning until the battery has charged`() = testScope.runTest {
+        suspend fun report(level: Int) {
+            val telemetry =
+                Telemetry.Builder()
+                    .also { wb ->
+                        wb.time = 1700000000
+                        wb.device_metrics =
+                            DeviceMetrics.Builder()
+                                .also { wb ->
+                                    wb.battery_level = level
+                                    wb.voltage = 3.7f
+                                }
+                                .build()
+                    }
+                    .build()
+            handler.handleTelemetry(
+                makeTelemetryPacket(myNodeNum, telemetry),
+                makeDataPacket(myNodeNum),
+                myNodeNum,
+                radioSession,
+            )
+            advanceUntilIdle()
+        }
+
+        report(level = 20)
+        report(level = 21)
+        report(level = 29)
+        assertTrue(serviceNotifications.lowBatteryCancelled.isEmpty())
+
+        report(level = 30)
+        assertTrue(myNodeNum in serviceNotifications.lowBatteryCancelled)
+    }
+
+    @Test
     fun `external power ends the low-battery episode`() = testScope.runTest {
         val powered =
             Telemetry.Builder()

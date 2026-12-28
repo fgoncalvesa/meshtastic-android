@@ -1825,6 +1825,40 @@ class MeshDataHandlerTest {
         assertTrue(AlertPost("0^all", "Remote User", "Fire at camp") in serviceNotifications.alertPosts)
     }
 
+    private fun seedParent(text: String, from: String) = seed(
+        DataPacket(
+            id = 42,
+            from = from,
+            to = NodeAddress.ID_BROADCAST,
+            bytes = text.encodeToByteArray().toByteString(),
+            dataType = PortNum.TEXT_MESSAGE_APP.value,
+        ),
+    )
+
+    @Test
+    fun `reaction to a hidden message posts no notification`() = testScope.runTest {
+        putRemoteSender()
+        messageFilter.filtered += "spam content"
+        seedParent("spam content", from = "!other")
+
+        receiveOnChannelZero(id = 305, portNum = PortNum.TEXT_MESSAGE_APP, text = "+1", replyId = 42)
+        advanceUntilIdle()
+
+        assertTrue(serviceNotifications.reactionPosts.isEmpty())
+    }
+
+    @Test
+    fun `reaction to our own message notifies even when it holds a hidden word`() = testScope.runTest {
+        putRemoteSender()
+        messageFilter.filtered += "spam content"
+        seedParent("spam content", from = NodeAddress.ID_LOCAL)
+
+        receiveOnChannelZero(id = 306, portNum = PortNum.TEXT_MESSAGE_APP, text = "+1", replyId = 42)
+        advanceUntilIdle()
+
+        assertEquals(1, serviceNotifications.reactionPosts.size)
+    }
+
     @Test
     fun `reaction on a channel the radio mutes posts no notification`() = testScope.runTest {
         muteChannelZeroOnRadio()

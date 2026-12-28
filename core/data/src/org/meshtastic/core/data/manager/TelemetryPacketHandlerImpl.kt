@@ -94,7 +94,7 @@ class TelemetryPacketHandlerImpl(
             radioInterfaceService.launchSessionWork(scope, session) {
                 serviceNotifications.notifyLowBattery(updatedNode, isRemote)
             }
-        } else {
+        } else if (!hasBattery || batteryLevel >= BATTERY_PERCENT_RECOVERED) {
             radioInterfaceService.launchSessionWork(scope, session) {
                 serviceNotifications.cancelLowBatteryNotification(fromNum)
             }
@@ -103,6 +103,9 @@ class TelemetryPacketHandlerImpl(
 
     companion object {
         private const val BATTERY_PERCENT_LOW_THRESHOLD = 20
+
+        /** A reading wobbles by a few percent, so a level just above the threshold must not end the episode. */
+        private const val BATTERY_PERCENT_RECOVERED = 30
     }
 }
 

@@ -52,12 +52,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.DateFormatter
+import org.meshtastic.core.common.util.RelativeDay
+import org.meshtastic.core.common.util.relativeDayOf
 import org.meshtastic.core.model.Contact
 import org.meshtastic.core.model.ContactKey
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.archived_channel
 import org.meshtastic.core.resources.contact_draft_prefix
 import org.meshtastic.core.resources.contact_pinned
+import org.meshtastic.core.resources.date_separator_yesterday
 import org.meshtastic.core.resources.muted_on_radio
 import org.meshtastic.core.resources.select
 import org.meshtastic.core.ui.component.SecurityIcon
@@ -178,12 +181,20 @@ private fun ContactHeader(
             text = contact.longName,
         )
         Text(
-            text = contact.lastMessageTime?.let { DateFormatter.formatShortDate(it) }.orEmpty(),
+            text = contact.lastMessageTime?.let { lastMessageLabel(it) }.orEmpty(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier,
         )
     }
+}
+
+/** A time for a message from today, "Yesterday", or a date. */
+@Composable
+private fun lastMessageLabel(timestampMillis: Long): String = when (relativeDayOf(timestampMillis)) {
+    RelativeDay.Today -> DateFormatter.formatTime(timestampMillis)
+    RelativeDay.Yesterday -> stringResource(Res.string.date_separator_yesterday)
+    RelativeDay.Older -> DateFormatter.formatDate(timestampMillis)
 }
 
 private const val UNREAD_MESSAGE_LIMIT = 99

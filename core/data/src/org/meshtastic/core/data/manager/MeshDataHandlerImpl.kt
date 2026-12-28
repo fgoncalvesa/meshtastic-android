@@ -676,7 +676,13 @@ class MeshDataHandlerImpl(
                 .findPacketsWithId(decoded.reply_id)
                 .singleOrNull { it.contactKey(myNodeNum) == contactKey }
                 ?.let { originalPacket ->
-                    // Skip notification if the original message was filtered
+                    // Skip the notification if the sender is ignored or the original message is hidden. Our own
+                    // messages are never filtered, whatever words they hold.
+                    if (nodeManager.getNodeById(fromId)?.isIgnored == true) return@let
+                    val isOwnMessage = originalPacket.isFromLocal(myNodeNum)
+                    if (!isOwnMessage && packetRepository.value.shouldFilterMessage(originalPacket, contactKey)) {
+                        return@let
+                    }
                     val conversationMuted = packetRepository.value.getContactSettings(contactKey).isMuted
                     val nodeMuted = nodeManager.getNodeById(fromId)?.isMuted == true
                     val muted = conversationMuted || nodeMuted || radioMutes(contactKey)
