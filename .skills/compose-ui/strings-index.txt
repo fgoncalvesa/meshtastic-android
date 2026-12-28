@@ -170,6 +170,7 @@ bonding_failed_permissions
 bonding_failed_retry
 boot_reconnect_blocked_message
 boot_reconnect_blocked_title
+bottom_nav_map
 bottom_nav_settings
 busy_noise_floor
 cache_limit_eviction_warning

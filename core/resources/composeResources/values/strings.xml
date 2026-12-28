@@ -194,6 +194,7 @@
     <string name="bonding_failed_retry">Pairing did not complete. Try pairing again.</string>
     <string name="boot_reconnect_blocked_message">Nearby devices permission is off, so your radio cannot be reached over Bluetooth. Tap to turn it back on.</string>
     <string name="boot_reconnect_blocked_title">Meshtastic can't reconnect</string>
+    <string name="bottom_nav_map">Map</string>
     <string name="bottom_nav_settings">Settings</string>
     <string name="busy_noise_floor">Busy floor</string>
     <plurals name="cache_limit_eviction_warning">
@@ -772,7 +773,7 @@
     <string name="external_notification_config">External Notification Config</string>
     <string name="external_power_short">PWR</string>
     <string name="factory_reset">Factory reset</string>
-    <string name="factory_reset_warning">This erases everything on the radio: its name, settings, channels, node list and encryption keys. It can't be undone.</string>
+    <string name="factory_reset_warning">This erases the radio's settings, channels, node list and encryption keys. Afterwards you have to set it up and pair it with your phone again. This can't be undone.</string>
     <string name="fair">Fair</string>
     <string name="fallback_node_name">Meshtastic %1$s</string>
     <string name="favorite">Favorite</string>
@@ -1846,7 +1847,7 @@
     <string name="node_sort_via_favorite">via Favorite</string>
     <string name="node_sort_via_mqtt">via MQTT</string>
     <string name="nodedb_reset">NodeDB reset</string>
-    <string name="nodedb_reset_warning">This clears the list of nodes on the radio. Nodes come back as the radio hears them again.</string>
+    <string name="nodedb_reset_warning">This clears the list of nodes on the radio. Nodes come back as the radio hears them again. The radio's settings stay as they are.</string>
     <!-- NODES -->
     <string name="nodes">Nodes</string>
     <string name="nodes_at_this_location">Nodes at this location</string>
