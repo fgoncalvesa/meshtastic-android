@@ -238,7 +238,9 @@ class RadioConfigViewModelSaveTest : RadioConfigViewModelTestBase() {
                 }
                 .build()
 
+        adminController.onSetConfig = { _, _ -> AdminResult.Success(Unit) }
         viewModel.setConfig(config)
+        runCurrent()
 
         viewModel.radioConfigState.test {
             val state = awaitItem()
@@ -414,7 +416,9 @@ class RadioConfigViewModelSaveTest : RadioConfigViewModelTestBase() {
                 .build()
 
         // First save transitions OFF→ON and onboards via set_ham_mode.
+        adminController.onSetHamMode = { _, _ -> AdminResult.Success(Unit) }
         viewModel.saveUserConfig(user)
+        runCurrent()
         // A later save while already licensed must use set_owner so other owner fields propagate.
         val edited = user.newBuilder().also { wb -> wb.short_name = "KK7B" }.build()
         viewModel.saveUserConfig(edited)
