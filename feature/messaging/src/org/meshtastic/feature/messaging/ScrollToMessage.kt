@@ -31,7 +31,8 @@ internal suspend fun LazyListState.scrollToMessage(messages: LazyPagingItems<Mes
     while (true) {
         val index = messages.itemSnapshotList.indexOfFirst { it != null && matches(it) }
         if (index != -1) {
-            animateScrollToItem(index)
+            // Off the bottom edge, where the jump-to-latest button would cover it.
+            animateScrollToItem(index, scrollOffset = -layoutInfo.viewportSize.height / 3)
             return
         }
         val loaded = messages.itemCount

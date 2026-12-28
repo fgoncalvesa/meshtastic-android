@@ -251,13 +251,16 @@ private fun NodeBatteryPositionRow(
     system: MeasurementSystem,
     contentColor: Color,
 ) {
-    Row(
+    // The position moves to a second line when large text leaves no room beside the battery.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if ((thatNode.batteryLevel ?: 0) > 0) {
             MaterialBatteryInfo(
+                modifier = Modifier.padding(end = 8.dp),
                 level = thatNode.batteryLevel ?: 0,
                 voltage = thatNode.voltage ?: 0f,
                 contentColor = contentColor,
@@ -592,7 +595,7 @@ private fun NodeItemFooter(thatNode: Node, contentColor: Color, deviceImageUrl: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HardwareInfo(
-            hwModel = thatNode.user.hw_model.name,
+            hwModel = thatNode.user.hw_model.name.replace('_', ' '),
             deviceImageUrl = deviceImageUrl,
             contentColor = contentColor,
         )

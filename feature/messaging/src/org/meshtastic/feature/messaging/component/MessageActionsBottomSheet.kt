@@ -300,12 +300,12 @@ internal fun QuickEmojiRow(
     onMoreActions: (() -> Unit)? = null,
 ) {
     Row(
-        // Scrollable so seven 44dp touch targets never clip on narrow (320dp) sheets.
+        // Eight 44dp touch targets fit a 412dp phone; scrollable so they never clip on narrow (320dp) sheets.
         modifier =
         Modifier.fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         quickEmojis.take(MAX_EMOJI_ROW_SIZE).forEach { emoji ->

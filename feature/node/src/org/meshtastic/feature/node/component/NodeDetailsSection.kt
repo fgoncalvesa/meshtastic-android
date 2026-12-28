@@ -204,8 +204,12 @@ private fun MainNodeDetails(node: Node, isLocal: Boolean, onRequestUserInfo: (()
         NodeIdentificationRow(node)
         SectionDivider()
         HearsAndHopsRow(node)
-        SectionDivider()
-        UserAndUptimeRow(node)
+        // The user ID nearly always repeats the node ID above.
+        val showUserId = node.user.id != NodeAddress.numToDefaultId(node.num)
+        if (showUserId || (node.deviceMetrics.uptime_seconds ?: 0) > 0) {
+            SectionDivider()
+            UserAndUptimeRow(node, showUserId)
+        }
         if (node.hopsAway == 0 && !node.viaMqtt) {
             SectionDivider()
             SignalRow(node)
@@ -315,15 +319,17 @@ private fun HearsAndHopsRow(node: Node) {
 }
 
 @Composable
-private fun UserAndUptimeRow(node: Node) {
+private fun UserAndUptimeRow(node: Node, showUserId: Boolean) {
     Row(modifier = Modifier.fillMaxWidth()) {
         val uptimeSeconds = node.deviceMetrics.uptime_seconds
-        InfoItem(
-            label = stringResource(Res.string.user_id),
-            value = node.user.id,
-            icon = MeshtasticIcons.Person,
-            modifier = Modifier.weight(1f),
-        )
+        if (showUserId) {
+            InfoItem(
+                label = stringResource(Res.string.user_id),
+                value = node.user.id,
+                icon = MeshtasticIcons.Person,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (uptimeSeconds != null && uptimeSeconds > 0) {
             InfoItem(
                 label = stringResource(Res.string.uptime),

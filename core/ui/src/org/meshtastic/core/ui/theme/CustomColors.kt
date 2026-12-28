@@ -244,15 +244,9 @@ object StatusColors {
                 Color(0xFFE05252) // Error
             }
 
+    /** Indigo 400 is under 4.5:1 on a dark surface, so text and icons take Indigo 200 there. */
     val ColorScheme.StatusBlue: Color
-        @Composable
-        @ReadOnlyComposable
-        get() =
-            if (isSystemInDarkTheme()) {
-                Color(0xFF5C6BC0) // Info
-            } else {
-                Color(0xFF5C6BC0) // Info
-            }
+        get() = if (surface.luminance() < DARK_SURFACE_LUMINANCE) Color(0xFF9FA8DA) else Color(0xFF5C6BC0)
 
     /**
      * The maker hardware rung's hue from meshtastic/design#160, shared with the flasher; declared, never derived. The
